@@ -11,7 +11,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #stage{position:relative;background:#000;aspect-ratio:16/9;width:100%;max-height:62vh;margin:0 auto;overflow:hidden}
 video,#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-#shot{display:none;background:#000}
+#shot{display:none;background:#000;z-index:2}
+#busy{z-index:3}
 #start{position:absolute;inset:0;margin:auto;width:220px;height:56px}
 #busy{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 3px #000;display:none}
 .row{display:flex;gap:10px;padding:12px 16px;flex-wrap:wrap;align-items:center}
@@ -19,6 +20,7 @@ button{font:inherit;min-height:48px;padding:0 18px;border-radius:24px;border:0;b
 button:disabled{opacity:.4}
 #shoot{background:var(--acc);color:#fff;flex:1}
 #again,#save{flex:1;display:none}
+#pick{flex:1}
 input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-radius:10px;border:1px solid #555;background:#222;color:var(--ink)}
 #result{margin:0 16px 16px;padding:14px;border-radius:12px;background:#1e1d1b;display:none}
 #poem{font-size:18px;line-height:1.7;margin:4px 0}
@@ -46,8 +48,10 @@ details{margin:0 16px 12px;font-size:14px}
 <div id="side">
 <div class="row">
   <button id="shoot" disabled>撮影</button>
+  <button id="pick">写真を選ぶ</button>
+  <input id="file" type="file" accept="image/*" hidden>
   <button id="save">写真に保存</button>
-  <button id="again">もう一度撮る</button>
+  <button id="again">戻る</button>
 </div>
 
 <div id="result">
@@ -137,18 +141,40 @@ async function compose(photo, n) {
 // ---- shoot & ask Claude ----
 const list = POEMS.map(p => p.n + ". " + p.t).join("\n");
 let lastBlob = null, lastName = "";
-$("shoot").onclick = async () => {
-  if (!key) { $("keybox").open = true; log("先にAPIキーを保存してください"); return; }
+$("shoot").onclick = () => {
   const photo = document.createElement("canvas");
   photo.width = v.videoWidth; photo.height = v.videoHeight;
   photo.getContext("2d").drawImage(v, 0, 0);
+  run(photo);
+};
+
+// フォトライブラリの写真から
+$("pick").onclick = () => { if (!key) { $("keybox").open = true; log("先にAPIキーを保存してください"); return; } $("file").click(); };
+$("file").onchange = async () => {
+  const f = $("file").files[0]; $("file").value = "";
+  if (!f) return;
+  try {
+    const url = URL.createObjectURL(f), img = await loadImg(url);
+    const MAX = 4096, r = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const photo = document.createElement("canvas");
+    photo.width = Math.round(img.naturalWidth * r); photo.height = Math.round(img.naturalHeight * r);
+    photo.getContext("2d").drawImage(img, 0, 0, photo.width, photo.height);
+    URL.revokeObjectURL(url);
+    stage.style.aspectRatio = matchMedia("(orientation:landscape)").matches ? "" : photo.width + "/" + photo.height;
+    log("写真を読み込みました " + photo.width + "×" + photo.height);
+    run(photo);
+  } catch (e) { log("写真を読み込めませんでした：" + e.message); }
+};
+
+async function run(photo) {
+  if (!key) { $("keybox").open = true; log("先にAPIキーを保存してください"); return; }
   // Claudeに送るのは長い辺1024pxに縮めたもの
   const c = document.createElement("canvas"), r = Math.min(1, 1024 / Math.max(photo.width, photo.height));
   c.width = Math.round(photo.width * r); c.height = Math.round(photo.height * r);
   c.getContext("2d").drawImage(photo, 0, 0, c.width, c.height);
   const b64 = c.toDataURL("image/jpeg", 0.8).split(",")[1];
   $("shot").src = photo.toDataURL("image/jpeg", 0.9); $("shot").style.display = "block";
-  $("shoot").disabled = true; $("busy").style.display = "block";
+  $("shoot").disabled = true; $("pick").disabled = true; $("busy").style.display = "block";
   const t0 = performance.now();
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
@@ -179,18 +205,19 @@ $("shoot").onclick = async () => {
     $("yaku").textContent = "現代語訳：" + p.y; $("why").textContent = "選んだ理由：" + (ans.why || "");
     const u = j.usage || {}, cost = (u.input_tokens || 0) * PRICE_IN + (u.output_tokens || 0) * PRICE_OUT;
     $("stats").textContent = "かかった時間：" + (ms / 1000).toFixed(1) + "秒　料金の目安：約" + (cost * YEN).toFixed(2) + "円\n文字の下の明るさ：" + done.lum.toFixed(2) + "（" + (done.dark ? "黒" : "白") + "い文字）";
-    $("result").style.display = "block"; $("save").style.display = "block"; $("again").style.display = "block"; $("shoot").style.display = "none";
+    $("result").style.display = "block"; $("save").style.display = "block"; $("again").style.display = "block"; $("shoot").style.display = "none"; $("pick").style.display = "none";
     log("句を選びました：" + p.n + "番 " + (ms / 1000).toFixed(1) + "秒");
   } catch (e) {
-    log("失敗：" + e.message); $("shot").style.display = "none"; $("shoot").disabled = false;
+    log("失敗：" + e.message); $("shot").style.display = "none"; $("shoot").disabled = !v.srcObject; $("pick").disabled = false; fit();
   }
   $("busy").style.display = "none";
-};
+}
 
 $("again").onclick = () => {
   $("shot").style.display = "none"; $("result").style.display = "none";
   $("save").style.display = "none"; $("again").style.display = "none";
-  $("shoot").style.display = "block"; $("shoot").disabled = false;
+  $("shoot").style.display = "block"; $("shoot").disabled = !v.srcObject;
+  $("pick").style.display = "block"; $("pick").disabled = false; fit();
 };
 
 // 共有シートを開く（「画像を保存」で写真アプリに入る）
