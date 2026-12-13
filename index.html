@@ -91,6 +91,8 @@ const $ = id => document.getElementById(id);
 const v = $("v"), logEl = $("log");
 const log = m => { logEl.textContent = new Date().toLocaleTimeString() + " " + m + "\n" + logEl.textContent; };
 
+const VERSION = "2026-12-14 写真を選ぶ対応";
+log("ページの版：" + VERSION);
 let key = "";
 try { key = localStorage.getItem("hk_key") || ""; } catch(e) {}
 if (!key) $("keybox").open = true;
