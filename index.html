@@ -11,7 +11,14 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"Hiragino Sans",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 h1{font-size:17px;margin:12px 16px 4px}
 .note{font-size:13px;color:var(--sub);margin:0 16px 8px}
-#stage{position:relative;background:#000;aspect-ratio:3/4;max-height:62vh;margin:0 auto;overflow:hidden}
+#stage{position:relative;background:#000;aspect-ratio:16/9;width:100%;max-height:62vh;margin:0 auto;overflow:hidden}
+video{object-fit:contain!important}
+#hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
+@media (orientation:landscape){body{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:auto 1fr;height:100dvh;overflow:hidden}
+h1,.note{display:none}
+#stage{grid-row:1/3;grid-column:1;max-height:none;height:100dvh;aspect-ratio:auto}
+#side{grid-row:1/3;grid-column:2;overflow-y:auto;height:100dvh}
+#hint{display:none}}
 video{width:100%;height:100%;object-fit:cover;display:block}
 #meter{position:absolute;left:10px;top:10px;background:#000a;padding:4px 10px;border-radius:14px;font-size:13px}
 #meter.hit{background:var(--acc)}
@@ -38,8 +45,10 @@ details{margin:0 16px 12px;font-size:14px}
   <video id="v" playsinline muted autoplay></video>
   <div id="meter">変化：—</div>
   <button id="start">カメラを開始</button>
+  <div id="hint">iPhoneを横向きにすると、横長の写真で撮れます</div>
 </div>
 
+<div id="side">
 <div class="row">
   <button id="shoot" disabled>撮影してClaudeに句を選んでもらう</button>
 </div>
@@ -62,6 +71,7 @@ details{margin:0 16px 12px;font-size:14px}
 </details>
 
 <div id="log"></div>
+</div>
 
 <script>
 {
@@ -84,26 +94,36 @@ $("save").onclick = () => {
 // ---- camera ----
 $("start").onclick = async () => {
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     v.srcObject = s; await v.play();
     $("start").style.display = "none"; $("shoot").disabled = false;
     log("カメラ開始 " + v.videoWidth + "×" + v.videoHeight);
+    fit();
     requestAnimationFrame(watch);
   } catch (e) { log("カメラを開けませんでした：" + e.name + " " + e.message); }
 };
 
+// ---- 画面の向きに合わせて枠の形を映像と同じにする ----
+const stage = $("stage");
+function fit(){ if (v.videoWidth) { if (!matchMedia("(orientation:landscape)").matches) stage.style.aspectRatio = v.videoWidth + "/" + v.videoHeight; else stage.style.aspectRatio = ""; base = null; prev = null; } }
+v.addEventListener("resize", () => { fit(); log("映像の大きさ " + v.videoWidth + "×" + v.videoHeight); });
+addEventListener("resize", fit);
+
 // ---- change detection (small grayscale frames) ----
-const sw = 32, sh = 24, sc = document.createElement("canvas"); sc.width = sw; sc.height = sh;
+let sw = 32, sh = 18, sc = document.createElement("canvas"); sc.width = sw; sc.height = sh;
 const sx = sc.getContext("2d", { willReadFrequently: true });
-let prev = null, lastT = 0, base = null, hits = 0;
+var prev = null, base = null; let lastT = 0, hits = 0;
 const THRESH = 18; // 平均の明るさの差（0〜255）。大きく変わったとみなす値
 function watch(t) {
   if (t - lastT > 150 && v.readyState >= 2) {
     lastT = t;
+    const land = v.videoWidth >= v.videoHeight, w = land ? 32 : 18, h = land ? 18 : 32;
+    if (sc.width !== w) { sc.width = w; sc.height = h; sw = w; sh = h; base = null; prev = null; }
     sx.drawImage(v, 0, 0, sw, sh);
     const d = sx.getImageData(0, 0, sw, sh).data, g = new Uint8Array(sw * sh);
     for (let i = 0; i < g.length; i++) g[i] = (d[i*4] * 3 + d[i*4+1] * 6 + d[i*4+2]) / 10;
-    if (!base) base = g;
+    if (!base || base.length !== g.length) base = g;
+    if (prev && prev.length !== g.length) prev = null;
     let diff = 0; for (let i = 0; i < g.length; i++) diff += Math.abs(g[i] - base[i]);
     diff /= g.length;
     let moving = 0; if (prev) { for (let i = 0; i < g.length; i++) moving += Math.abs(g[i] - prev[i]); moving /= g.length; }
