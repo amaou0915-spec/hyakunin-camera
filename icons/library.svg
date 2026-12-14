@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_2" data-name="2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 476.24 476.24">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        stroke: #e6ce80;
+        stroke-miterlimit: 10;
+        stroke-width: 8.5px;
+      }
+
+      .cls-2 {
+        fill: #231815;
+      }
+
+      .cls-3 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <circle class="cls-3" cx="238.12" cy="238.12" r="215.11"/>
+  <path class="cls-2" d="M84.53,109.72v220.02h270.4V109.72H84.53ZM111.4,302.86v-166.27h216.66v166.27H111.4Z"/>
+  <path class="cls-2" d="M121.31,366.52h270.4v-220.02h-26.87v193.14H121.31"/>
+  <circle class="cls-1" cx="238.12" cy="238.12" r="233.87"/>
+</svg>

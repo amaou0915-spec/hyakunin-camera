@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_2" data-name="2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 481.91 481.91">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: none;
+        stroke: #be3e19;
+        stroke-miterlimit: 10;
+        stroke-width: 14.17px;
+      }
+
+      .cls-2 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <circle class="cls-2" cx="240.96" cy="240.96" r="211.45"/>
+  <circle class="cls-1" cx="240.96" cy="240.96" r="233.87"/>
+</svg>
