@@ -6,11 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>百人一首カメラ 試作</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://use.typekit.net/cxp4kik.css">
 <style>
 :root{--bg:#1a1814;--ink:#ece4d4;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#006b68;--bar:116px;
---mincho:"Shippori Mincho","Hiragino Mincho ProN",serif;
+--mincho:"fot-matisse-pron","Hiragino Mincho ProN",serif;
 --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg stroke='%238d867a' stroke-width='1.2' fill='%231a1814'%3E%3Cg id='s'%3E%3Ccircle r='60'/%3E%3Ccircle r='46' fill='none'/%3E%3Ccircle r='32' fill='none'/%3E%3Ccircle r='18' fill='none'/%3E%3C/g%3E%3Cuse href='%23s' x='120' y='0'/%3E%3Cuse href='%23s' x='60' y='30'/%3E%3Cuse href='%23s' x='0' y='60'/%3E%3Cuse href='%23s' x='120' y='60'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -48,7 +47,7 @@ nav .on-i{display:none}nav button.on .on-i{display:block}nav button.on .off-i{di
 #stage{position:absolute;inset:0;background:#000;overflow:hidden}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #shot{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--bar) - var(--sheet-h,0px));object-fit:contain;display:none;background:#000;z-index:2;transition:height .35s cubic-bezier(.2,.8,.2,1)}
-#start{position:absolute;inset:0;margin:auto;width:200px;height:52px;z-index:1;background:none;color:var(--gold);border:1px solid var(--gold);border-radius:2px;font:600 16px var(--mincho);letter-spacing:.12em}
+#start{position:absolute;inset:0;margin:auto;width:200px;height:52px;z-index:1;background:none;color:var(--gold);border:1px solid var(--gold);border-radius:2px;font:500 16px var(--mincho);letter-spacing:.12em}
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
@@ -69,9 +68,9 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
   #result{top:0;bottom:0;left:auto;right:var(--bar);width:40%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%)}
   #result.on{transform:none}
 }
-.poemtext{font:600 19px/1.8 var(--mincho);letter-spacing:.04em;margin:4px 0}
-.author{font:400 15px var(--mincho);color:var(--gold);margin:0 0 10px}
-.yaku{font:400 15px/1.8 var(--mincho);margin:10px 0 0}
+.poemtext{font:500 19px/1.8 var(--mincho);letter-spacing:.04em;margin:4px 0}
+.author{font:500 15px var(--mincho);color:var(--gold);margin:0 0 10px}
+.yaku{font:500 15px/1.8 var(--mincho);margin:10px 0 0}
 .yaku b{font-weight:800}
 .date{font-size:12px;color:var(--sub);margin-top:10px}
 input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-radius:2px;border:1px solid var(--line);background:#12100d;color:var(--ink)}
@@ -84,14 +83,14 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 .page{min-height:100%;position:relative}
 .page::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--wave);background-size:120px 60px;opacity:.35;-webkit-mask-image:linear-gradient(160deg,#000 0%,#0006 35%,transparent 70%);mask-image:linear-gradient(160deg,#000 0%,#0006 35%,transparent 70%);pointer-events:none}
 .head{position:relative;padding-top:22px}
-.pill{display:inline-flex;align-items:center;gap:12px;background:rgba(141,134,122,.45);padding:8px 28px 8px 24px;border-radius:0 26px 26px 0;font:800 22px/1 var(--mincho);letter-spacing:.06em;color:#fff}
+.pill{display:inline-flex;align-items:center;gap:12px;background:rgba(141,134,122,.45);padding:8px 28px 8px 24px;border-radius:0 26px 26px 0;font:500 22px/1 var(--mincho);letter-spacing:.06em;color:#fff}
 .pill img{height:26px;width:auto}
-.count{position:relative;margin:16px 0 0 34px;font:600 17px var(--mincho);color:var(--sub);letter-spacing:.04em}
+.count{position:relative;margin:16px 0 0 34px;font:500 17px var(--mincho);color:var(--sub);letter-spacing:.04em}
 .count span{margin-left:1em}
 #bar{position:relative;height:6px;background:#5a5650;border-radius:3px;margin:10px 26px 0;overflow:hidden}
 #bar div{height:100%;background:var(--acc);width:0;border-radius:3px}
 .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;padding:16px 14px 24px}
-.cell{position:relative;aspect-ratio:1;border:1px solid var(--frame);border-radius:10px;background:var(--bg) center/cover no-repeat;padding:0;min-height:0;overflow:hidden;color:var(--ink);font:600 13px var(--mincho);text-align:left}
+.cell{position:relative;aspect-ratio:1;border:1px solid var(--frame);border-radius:10px;background:var(--bg) center/cover no-repeat;padding:0;min-height:0;overflow:hidden;color:var(--ink);font:500 13px var(--mincho);text-align:left}
 .cell .num{position:absolute;left:8px;top:6px;z-index:1}
 .cell.got .num{color:#fff;text-shadow:0 1px 3px #000}
 .cell.no .num{color:#6e675b}
@@ -216,7 +215,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-15 青海波・横向きタブ・拡大";
+const VERSION = "2026-12-15 マティス";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
