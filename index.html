@@ -226,7 +226,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-15 新しい首の表示・ダウンロードボタン90%";
+const VERSION = "2026-12-15 スワイプで画面を移動";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -555,6 +555,42 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
   });
 })(viewer, $("vinfo"));
 
+// ---- アルバム・カメラ・図鑑の間をスワイプで移動（縦向きは左右、横向きは上下） ----
+(function () {
+  const main = document.querySelector("main");
+  let st = null;
+  const cur = () => { const h = location.hash.slice(1) || "camera"; return ["album", "camera", "zukan"].includes(h) ? h : null; };
+  main.addEventListener("touchstart", e => {
+    st = null;
+    const name = cur();
+    if (!name || e.touches.length !== 1 || viewer.classList.contains("on") || $("keydlg").classList.contains("on") || $("busy").classList.contains("on")) return;
+    if (e.target.closest(".sheet") || (window.shotZoomed && window.shotZoomed())) return;
+    const sec = $(VIEWS[name]);
+    st = { name, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(),
+      top: sec.scrollTop <= 1, bottom: sec.scrollTop + sec.clientHeight >= sec.scrollHeight - 2 };
+  }, { passive: true });
+  main.addEventListener("touchmove", e => { if (st && e.touches.length > 1) st = null; }, { passive: true });
+  main.addEventListener("touchend", e => {
+    if (!st) return;
+    const s = st; st = null;
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Date.now() - s.t > 700) return;
+    const land = matchMedia("(orientation:landscape)").matches;
+    let order, step;
+    if (!land) {   // 縦向き：左から アルバム・カメラ・図鑑
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      order = ["album", "camera", "zukan"]; step = dx < 0 ? 1 : -1;
+    } else {       // 横向き：上から 図鑑・カメラ・アルバム。一覧はスクロールの端まで来ているときだけ
+      if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+      if (dy < 0 && !s.bottom) return;
+      if (dy > 0 && !s.top) return;
+      order = ["zukan", "camera", "album"]; step = dy < 0 ? 1 : -1;
+    }
+    const next = order[order.indexOf(s.name) + step];
+    if (next) location.hash = next;
+  });
+})();
+
 // ---- 撮影直後の写真も2本指で拡大縮小 ----
 (function () {
   const img = $("shot"), p = new Map(); let st = null, s = 1, x = 0, y = 0;
@@ -569,6 +605,7 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
   const end = e => { p.delete(e.pointerId); if (s < 1.05) { s = 1; x = 0; y = 0; apply(true); } const v2 = [...p.values()]; st = v2.length ? { d: 0, s, x, y, px: v2[0].x, py: v2[0].y } : null; };
   img.addEventListener("pointerup", end); img.addEventListener("pointercancel", end);
   window.resetShotZoom = () => { s = 1; x = 0; y = 0; apply(false); };
+  window.shotZoomed = () => s > 1 || p.size > 1;
 })();
 
 // ---- camera ----
