@@ -4,40 +4,39 @@
   <defs>
     <style>
       .st0 {
-        stroke-width: 7.09px;
+        stroke-width: 11.34px;
+      }
+
+      .st0, .st1 {
+        fill: none;
+        stroke: #e6ce80;
       }
 
       .st0, .st1, .st2 {
         stroke-miterlimit: 10;
       }
 
-      .st0, .st2 {
-        fill: none;
-        stroke: #e6ce80;
-      }
-
       .st3, .st4 {
         fill: #fff;
       }
 
-      .st3, .st1, .st2 {
+      .st3, .st1 {
         display: none;
       }
 
       .st1 {
-        fill: #040000;
-        stroke: #000;
+        stroke-width: 7.09px;
       }
 
       .st2 {
-        stroke-width: 11.34px;
+        fill: #040000;
+        stroke: #000;
       }
     </style>
   </defs>
-  <rect class="st1" x="-97" y="-57.11" width="745" height="645"/>
   <circle class="st3" cx="238.12" cy="238.12" r="215.11"/>
-  <polygon class="st0" points="436.94 352.03 436.94 124.21 239.64 10.3 42.34 124.21 42.34 352.03 239.64 465.94 436.94 352.03"/>
+  <polygon class="st1" points="436.94 352.03 436.94 124.21 239.64 10.3 42.34 124.21 42.34 352.03 239.64 465.94 436.94 352.03"/>
   <path class="st4" d="M100.6,123.02v197.23h242.39V123.02H100.6ZM124.69,296.15v-149.04h194.21v149.04H124.69Z"/>
   <path class="st4" d="M133.57,353.22h242.39v-197.23h-24.09v173.13h-218.3"/>
-  <circle class="st2" cx="238.12" cy="238.12" r="233.87"/>
+  <circle class="st0" cx="238.12" cy="238.12" r="233.87"/>
 </svg>

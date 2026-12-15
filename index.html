@@ -53,24 +53,24 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #busy.on{display:flex}
 .spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#2b625f;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-#cbar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;background:rgba(26,24,20,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#cbar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;background:rgba(24,26,20,.5)}
 #cbar .slot{display:flex;justify-content:center}
-#v-cam.result #cbar{background:var(--bg)}
+#v-cam.result video{visibility:hidden}
 @media (orientation:landscape){
   #cbar{left:auto;top:0;width:var(--bar);height:auto;grid-template-columns:none;grid-template-rows:1fr 1fr 1fr;justify-items:center}
   #shot{width:calc(100% - var(--bar) - var(--side-w,0px));height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 }
 /* 情報 */
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:18px 18px 22px;border-radius:4px 4px 0 0;max-height:58%;overflow-y:auto;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.sheet.on{transform:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:18px 18px 22px;border-radius:4px 4px 0 0;max-height:58%;overflow-y:auto;transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+.sheet.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #result{bottom:var(--bar);max-height:calc(60% - var(--bar))}
 @media (orientation:landscape){
   #result{top:0;bottom:0;left:auto;right:var(--bar);width:40%;max-height:none;border-top:0;border-left:1px solid var(--line);border-radius:0;transform:translateX(105%)}
   #result.on{transform:none}
 }
-.poemtext{font:500 19px/1.8 var(--mincho);letter-spacing:.04em;margin:4px 0}
-.author{font:500 15px var(--mincho);color:var(--gold);margin:0 0 10px}
-.yaku{font:500 15px/1.8 var(--mincho);margin:10px 0 0}
+.poemtext{font:800 19px/1.8 var(--mincho);letter-spacing:.04em;margin:4px 0}
+.author{font:700 15px var(--mincho);color:var(--gold);margin:0 0 10px}
+.yaku{font:700 15px/1.8 var(--mincho);margin:10px 0 0}
 .yaku b{font-weight:800}
 .date{font-size:12px;color:var(--sub);margin-top:10px}
 input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-radius:2px;border:1px solid var(--line);background:#12100d;color:var(--ink)}
@@ -80,8 +80,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 #keydlg p{margin:0 0 10px}
 .row{display:flex;gap:10px;padding:8px 0 0;flex-wrap:wrap;align-items:center}
 /* アルバム・図鑑（青海波の見出し） */
-.page{min-height:100%;position:relative}
-.page::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--wave);background-size:120px 60px;opacity:.35;-webkit-mask-image:linear-gradient(160deg,#000 0%,#0006 35%,transparent 70%);mask-image:linear-gradient(160deg,#000 0%,#0006 35%,transparent 70%);pointer-events:none}
+.page{min-height:100%;position:relative;background:url(img/bg.png) top center/100% auto repeat-y}
 .head{position:relative;padding-top:22px}
 .pill{display:inline-flex;align-items:center;gap:12px;background:rgba(141,134,122,.45);padding:8px 28px 8px 24px;border-radius:0 26px 26px 0;font:500 22px/1 var(--mincho);letter-spacing:.06em;color:#fff}
 .pill img{height:26px;width:auto}
@@ -90,13 +89,11 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 #bar{position:relative;height:6px;background:#5a5650;border-radius:3px;margin:10px 26px 0;overflow:hidden}
 #bar div{height:100%;background:var(--acc);width:0;border-radius:3px}
 .grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;padding:16px 14px 24px}
-.cell{position:relative;aspect-ratio:1;border:1px solid var(--frame);border-radius:10px;background:var(--bg) center/cover no-repeat;padding:0;min-height:0;overflow:hidden;color:var(--ink);font:500 13px var(--mincho);text-align:left}
+.cell{position:relative;aspect-ratio:1;border:0;border-radius:10px;background:#080707 center/cover no-repeat;padding:0;min-height:0;overflow:hidden;color:var(--ink);font:500 13px var(--mincho);text-align:left}
 .cell .num{position:absolute;left:8px;top:6px;z-index:1}
 .cell.got .num{color:#fff;text-shadow:0 1px 3px #000}
 .cell.no .num{color:#6e675b}
 .cell.got::after{content:"";position:absolute;inset:0;background:linear-gradient(#0008,transparent 45%)}
-.thumbcell::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,#000c)}
-.thumbcell span{position:absolute;left:8px;right:8px;bottom:6px;z-index:1;color:#fff;font:500 12px/1.35 var(--mincho)}
 .empty{position:relative;padding:24px 26px;color:var(--sub)}
 #pback{position:relative;margin:10px 0 0 10px}
 #pinfo{position:relative;margin:8px 16px;padding:16px;border-radius:10px;background:var(--card);border:1px solid var(--frame)}
@@ -215,7 +212,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-15 マティス";
+const VERSION = "2026-12-15 背景素材・帯・太さ";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -223,7 +220,7 @@ function fillInfo(box, p, why, date) {
   box.textContent = "";
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; box.appendChild(e); return e; };
   add("div", "poemtext", p.k.join("　"));
-  add("p", "author", "　" + p.a);
+  add("p", "author", p.a);
   const y = add("p", "yaku"); const b1 = document.createElement("b"); b1.textContent = "現代語訳"; y.append(b1, document.createElement("br"), p.y);
   if (why) { const w = add("p", "yaku"); const b2 = document.createElement("b"); b2.textContent = "選んだ理由"; w.append(b2, document.createElement("br"), why); }
   if (date) add("p", "date", date);
@@ -304,7 +301,6 @@ const freeUrls = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; }
 function thumbButton(s, onClick) {
   const b = document.createElement("button"); b.className = "cell thumbcell";
   b.style.backgroundImage = "url(" + useUrl(s.thumb) + ")";
-  const sp = document.createElement("span"); sp.textContent = BYN[s.n].k[0]; b.appendChild(sp);
   b.onclick = onClick; return b;
 }
 async function renderAlbum() {

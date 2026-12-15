@@ -4,7 +4,7 @@
   <defs>
     <style>
       .st0 {
-        stroke-width: 8.5px;
+        stroke-width: 28.35px;
       }
 
       .st0, .st1 {
@@ -12,34 +12,31 @@
         stroke: #be3e19;
       }
 
-      .st0, .st1, .st2, .st3 {
+      .st0, .st1, .st2 {
         stroke-miterlimit: 10;
       }
 
       .st1 {
-        stroke-width: 28.35px;
+        stroke-width: 14.17px;
       }
 
-      .st1, .st4, .st3 {
+      .st1, .st3, .st2 {
         display: none;
       }
 
-      .st4, .st2 {
+      .st3, .st4 {
         fill: #fff;
       }
 
-      .st2, .st3 {
-        stroke: #000;
-      }
-
-      .st3 {
+      .st2 {
         fill: #040000;
+        stroke: #000;
       }
     </style>
   </defs>
-  <rect class="st3" y="0" width="481.91" height="481.91"/>
+  <rect class="st2" y="0" width="481.91" height="481.91"/>
   <circle class="st4" cx="240.96" cy="240.96" r="174.1"/>
-  <circle class="st1" cx="240.96" cy="240.96" r="220.51"/>
-  <polygon class="st0" points="414.08 340.91 414.08 141 240.96 41.05 67.83 141 67.83 340.91 240.96 440.86 414.08 340.91"/>
-  <polygon class="st2" points="391.15 327.67 391.15 154.24 240.96 67.52 90.76 154.24 90.76 327.67 240.96 414.39 391.15 327.67"/>
+  <circle class="st0" cx="240.96" cy="240.96" r="220.51"/>
+  <polygon class="st1" points="414.08 340.91 414.08 141 240.96 41.05 67.83 141 67.83 340.91 240.96 440.86 414.08 340.91"/>
+  <polygon class="st3" points="391.15 327.67 391.15 154.24 240.96 67.52 90.76 154.24 90.76 327.67 240.96 414.39 391.15 327.67"/>
 </svg>
