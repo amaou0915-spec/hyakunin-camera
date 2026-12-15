@@ -225,7 +225,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-15 カメラを開始ボタンを削除";
+const VERSION = "2026-12-15 縦長の写真は句を下に";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -594,6 +594,8 @@ async function compose(photo, n) {
     const m = 0.05 * Math.min(W, H);
     s = Math.min(L.char * W / F, (W - 2 * m) / (x1 - x0), (H - 2 * m) / (y1 - y0));
     dx = L.col1 * W - info.col1x * s; dy = L.top * H - info.pad * s;
+    // 縦長の写真は句を下に置く（下の余白は参考画像の上の余白と同じ）
+    if (W < H) dy = H - L.top * H - y1 * s;
     dx = Math.min(dx, W - m - x1 * s); dx = Math.max(dx, m - x0 * s);
     dy = Math.max(dy, m - y0 * s); dy = Math.min(dy, H - m - y1 * s);
   } else {
