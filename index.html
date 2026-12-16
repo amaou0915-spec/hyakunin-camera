@@ -76,6 +76,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 .author{font:700 15px/1.6 var(--mincho);color:var(--teal)}
 .yaku{font:700 15px/1.8 var(--mincho)}
 .yaku b{font-weight:800}
+.who b{color:var(--teal)}
 .date{font-size:12px;color:var(--sub)}
 input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-radius:2px;border:1px solid var(--line);background:#12100d;color:var(--ink)}
 #keydlg{position:fixed;inset:0;z-index:20;background:#000c;display:none;align-items:center;justify-content:center;padding:16px}
@@ -117,7 +118,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 #vback{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));z-index:6;background:#0006}
 #vbar{position:absolute;left:0;right:0;bottom:0;z-index:6;height:calc(64px + env(safe-area-inset-bottom));padding:8px calc(12px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(12px + env(safe-area-inset-left));display:flex;align-items:center;gap:6px;background:#15130f}
 #vbar .sp{flex:1}
-#vinfo{bottom:calc(64px + env(safe-area-inset-bottom))}
+#vinfo{bottom:calc(62px + env(safe-area-inset-bottom))}  /* 下のバーの下に2px潜らせて継ぎ目を消す */
 #vback,#vbar{transition:opacity .2s}
 #viewer.drag #vback,#viewer.drag #vbar,#viewer.drag #vinfo{opacity:0;transition:none}
 @media (orientation:landscape){
@@ -126,7 +127,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
   #vprev img,#vnext img{transform:rotate(-90deg)}
   #track{top:0;bottom:0;right:calc(64px + env(safe-area-inset-right));transition:right .35s cubic-bezier(.2,.8,.2,1)}
   #viewer.info #track{bottom:0;right:calc(64px + env(safe-area-inset-right) + var(--side-w,0px))}
-  #vinfo{top:0;bottom:0;left:auto;right:calc(64px + env(safe-area-inset-right));width:42%;max-height:none;border-radius:0;transform:translateX(110%)}
+  #vinfo{top:0;bottom:0;left:auto;right:calc(62px + env(safe-area-inset-right));width:42%;max-height:none;border-radius:0;transform:translateX(110%)}
   #vinfo.on{transform:none}
 }
 </style>
@@ -227,7 +228,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-17 新アイコン・バーが引っ込む・作者と句番号・文字の影";
+const VERSION = "2026-12-17 作者を緑に・情報と下のバーの隙間をなくす";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -237,7 +238,7 @@ function fillInfo(box, p, why, date) {
   const head = (cls, h, text) => { const e = add("p", cls); const b = document.createElement("b"); b.textContent = h; e.append(b, document.createElement("br"), text); return e; };
   head("yaku", "句番号", String(p.n));
   add("div", "poemtext", p.h.join("　"));
-  head("yaku", "作者", ""); box.lastChild.append(Object.assign(document.createElement("span"), { className: "author", textContent: p.a }));
+  head("yaku who", "作者", ""); box.lastChild.append(Object.assign(document.createElement("span"), { className: "author", textContent: p.a }));
   const y = add("p", "yaku"); const b1 = document.createElement("b"); b1.textContent = "現代語訳"; y.append(b1, document.createElement("br"), p.y);
   if (why) { const w = add("p", "yaku"); const b2 = document.createElement("b"); b2.textContent = "選んだ理由"; w.append(b2, document.createElement("br"), why); }
   if (date) add("p", "date", date);
