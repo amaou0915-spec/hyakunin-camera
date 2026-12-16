@@ -39,7 +39,7 @@ nav .on-i{display:none}nav button.on .on-i{display:block}nav button.on .off-i{di
 @media (prefers-reduced-motion:reduce){#navline{transition:none}}
 @media (orientation:landscape){
   body{flex-direction:row;padding-right:0;padding-bottom:env(safe-area-inset-bottom)}
-  nav{flex-direction:column-reverse;width:calc(72px + env(safe-area-inset-right));flex:none;border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
+  nav{flex-direction:column-reverse;width:calc(72px + env(safe-area-inset-right));flex:none;border-top:0;border-left:1px solid var(--line);padding:0 env(safe-area-inset-right) 0 0}  /* 下の余白は body が持つので二重にしない（撮影ボタンと高さをそろえる） */
   #navline{top:0;left:-1px;width:3px;height:33.333%;transform:translateY(calc((2 - var(--i,1)) * 100%))}
 }
 /* カメラ：映像は画面いっぱい、ボタンの帯は映像の上に重ねる */
@@ -228,7 +228,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-17 作者の見出しを削除";
+const VERSION = "2026-12-17 横向きのタブと撮影ボタンの高さをそろえる";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
