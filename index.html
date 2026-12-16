@@ -8,7 +8,7 @@
 <title>百人一首カメラ 試作</title>
 <link rel="stylesheet" href="https://use.typekit.net/cxp4kik.css">
 <style>
-:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#006b68;--bar:116px;
+:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#317e70;--bar:116px;
 --mincho:"fot-matisse-pron","Hiragino Mincho ProN",serif;
 --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg stroke='%238d867a' stroke-width='1.2' fill='%231a1814'%3E%3Cg id='s'%3E%3Ccircle r='60'/%3E%3Ccircle r='46' fill='none'/%3E%3Ccircle r='32' fill='none'/%3E%3Ccircle r='18' fill='none'/%3E%3C/g%3E%3Cuse href='%23s' x='120' y='0'/%3E%3Cuse href='%23s' x='60' y='30'/%3E%3Cuse href='%23s' x='0' y='60'/%3E%3Cuse href='%23s' x='120' y='60'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -50,7 +50,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
-.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#2b625f;animation:spin 1.5s ease-in-out infinite;flex:none}
+.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#317e70;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #cbar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;background:rgba(24,26,20,.5)}
 #cbar .slot{display:flex;justify-content:center}
@@ -86,7 +86,8 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 /* アルバム・図鑑（青海波の見出し） */
 .page{min-height:100%;position:relative}
 #v-album,#v-zukan,#v-poem{background:var(--bg) url(img/bg.png) top center/100% auto repeat-y}
-.title{position:sticky;top:0;z-index:3;display:block;height:26px;width:auto;padding-top:22px;box-sizing:content-box;pointer-events:none}
+.title{position:sticky;top:0;z-index:3;display:block;height:52px;width:auto;padding-top:14px;box-sizing:content-box;pointer-events:none;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.title.away{transform:translateX(-105%)}
 .head{position:relative}
 .pill{display:inline-flex;align-items:center;gap:12px;background:rgba(141,134,122,.45);padding:8px 28px 8px 24px;border-radius:0 26px 26px 0;font:500 22px/1 var(--mincho);letter-spacing:.06em;color:#fff}
 .pill img{height:26px;width:auto}
@@ -226,19 +227,33 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-15 スワイプで画面を移動";
+const VERSION = "2026-12-17 新アイコン・バーが引っ込む・作者と句番号・文字の影";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
 function fillInfo(box, p, why, date) {
   box.textContent = "";
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; box.appendChild(e); return e; };
+  const head = (cls, h, text) => { const e = add("p", cls); const b = document.createElement("b"); b.textContent = h; e.append(b, document.createElement("br"), text); return e; };
+  head("yaku", "句番号", String(p.n));
   add("div", "poemtext", p.h.join("　"));
-  add("p", "author", p.a);
+  head("yaku", "作者", ""); box.lastChild.append(Object.assign(document.createElement("span"), { className: "author", textContent: p.a }));
   const y = add("p", "yaku"); const b1 = document.createElement("b"); b1.textContent = "現代語訳"; y.append(b1, document.createElement("br"), p.y);
   if (why) { const w = add("p", "yaku"); const b2 = document.createElement("b"); b2.textContent = "選んだ理由"; w.append(b2, document.createElement("br"), why); }
   if (date) add("p", "date", date);
 }
+
+// ---- アルバム・図鑑の左上のバー：1秒さわらなければ左へ引っ込み、画面にさわると戻る ----
+(function () {
+  let tm = null;
+  const wake = () => {
+    document.querySelectorAll(".title").forEach(e => e.classList.remove("away"));
+    clearTimeout(tm); tm = setTimeout(() => document.querySelectorAll(".title").forEach(e => e.classList.add("away")), 1000);
+  };
+  ["pointerdown", "touchstart", "touchmove", "wheel", "keydown"].forEach(ev => document.addEventListener(ev, wake, { passive: true, capture: true }));
+  document.querySelectorAll("section").forEach(s => s.addEventListener("scroll", wake, { passive: true }));
+  addEventListener("hashchange", wake); wake();
+})();
 
 // ---- 押したときの動き（アイコンのボタンとタブ） ----
 document.addEventListener("pointerdown", e => { const b = e.target.closest(".ib, nav button"); if (b && !b.disabled) b.classList.add("press"); });
@@ -661,7 +676,12 @@ async function compose(photo, n) {
   const t = document.createElement("canvas"); t.width = img.width; t.height = img.height;
   const tx2 = t.getContext("2d"); tx2.drawImage(img, 0, 0);
   if (dark) { tx2.globalCompositeOperation = "source-in"; tx2.fillStyle = "#111"; tx2.fillRect(0, 0, t.width, t.height); }
+  // 文字のうしろに、反対の色の影を不透明度5%でうっすら（白い文字なら黒、黒い文字なら白）
+  x.save();
+  x.shadowColor = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
+  x.shadowBlur = 0.15 * (info.size || 128) * s; x.shadowOffsetX = 0; x.shadowOffsetY = 0;
   x.drawImage(t, dx, dy, dw, dh);
+  x.restore();
   return { canvas: out, lum, dark };
 }
 function thumbOf(canvas) {
