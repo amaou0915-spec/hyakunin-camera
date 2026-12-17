@@ -58,6 +58,17 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #shotin{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh * var(--ar,1.5)));height:min(100cqh,calc(100cqw / var(--ar,1.5)));translate:-50% -50%;overflow:hidden}
 #shotimg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #poemc{position:absolute;transform-origin:center;touch-action:none}
+/* 和歌の拡大縮小の枠：白い細線、四隅と左右の真ん中に水色のつまみ */
+#wbox{position:absolute;border:1.5px solid rgba(255,255,255,.75);pointer-events:none;--c:#5fe3ef}
+#wbox .wh{position:absolute;width:44px;height:44px;pointer-events:auto;touch-action:none}
+#wbox .wh::before{content:"";position:absolute;width:14px;height:14px;border:0 solid var(--c)}
+#wbox [data-h=tl]{left:-22px;top:-22px}#wbox [data-h=tl]::before{left:20px;top:20px;border-width:3px 0 0 3px}
+#wbox [data-h=tr]{right:-22px;top:-22px}#wbox [data-h=tr]::before{right:20px;top:20px;border-width:3px 3px 0 0}
+#wbox [data-h=bl]{left:-22px;bottom:-22px}#wbox [data-h=bl]::before{left:20px;bottom:20px;border-width:0 0 3px 3px}
+#wbox [data-h=br]{right:-22px;bottom:-22px}#wbox [data-h=br]::before{right:20px;bottom:20px;border-width:0 3px 3px 0}
+#wbox .mid{top:50%;margin-top:-22px}#wbox .mid::before{top:15px;height:14px;width:0;border-width:0 0 0 3px}
+#wbox [data-h=l]{left:-22px}#wbox [data-h=l]::before{left:20px}
+#wbox [data-h=r]{right:-22px}#wbox [data-h=r]::before{right:20px}
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
@@ -148,7 +159,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 <section id="v-cam" class="on">
   <div id="stage">
     <video id="v" playsinline muted autoplay></video>
-    <div id="shot"><div id="shotin"><img id="shotimg" alt="写真"><canvas id="poemc"></canvas></div></div>
+    <div id="shot"><div id="shotin"><img id="shotimg" alt="写真"><canvas id="poemc"></canvas><div id="wbox"><i class="wh" data-h="tl"></i><i class="wh" data-h="tr"></i><i class="wh" data-h="bl"></i><i class="wh" data-h="br"></i><i class="wh mid" data-h="l"></i><i class="wh mid" data-h="r"></i></div></div></div>
     <button id="cback" class="ib" hidden aria-label="戻る"><img src="icons/back.svg" alt=""></button>
     <div id="result" class="sheet"><p id="newmsg" hidden>新しい首を発見しました！</p><button id="save" class="ib" aria-label="ダウンロード"><img src="icons/download.svg" alt=""></button><div id="rinfo" class="info"></div></div>
     <div id="cbar">
@@ -239,7 +250,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-18 和歌を指で動かす・縦長も上に・情報の隙間";
+const VERSION = "2026-12-18 回転をなくして拡大縮小の枠";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -591,7 +602,7 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
     st = null;
     const name = cur();
     if (!name || e.touches.length !== 1 || viewer.classList.contains("on") || $("keydlg").classList.contains("on") || $("busy").classList.contains("on")) return;
-    if (e.target.closest(".sheet") || e.target.closest("#poemc") || (window.shotZoomed && window.shotZoomed())) return;
+    if (e.target.closest(".sheet") || e.target.closest("#poemc") || e.target.closest(".wh") || (window.shotZoomed && window.shotZoomed())) return;
     const sec = $(VIEWS[name]);
     st = { name, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(),
       top: sec.scrollTop <= 1, bottom: sec.scrollTop + sec.clientHeight >= sec.scrollHeight - 2 };
@@ -620,7 +631,7 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
   });
 })();
 
-// ---- 撮影直後の画面：和歌を指で動かす（1本指で移動、2本指で拡大縮小と回転）。和歌の外は写真の拡大縮小 ----
+// ---- 撮影直後の画面：和歌を指で動かす（1本指で移動、2本指か枠のつまみで拡大縮小）。和歌の外は写真の拡大縮小 ----
 let curShot = null;   // { P, rec } 今見ている結果
 const putShot = rec => tx("shots", "readwrite", s => s.put(rec));
 function placeWaka() {
@@ -629,6 +640,9 @@ function placeWaka() {
   c.style.left = (P.cx - P.w / 2) / P.W * 100 + "%"; c.style.top = (P.cy - P.h / 2) / P.H * 100 + "%";
   c.style.width = P.w / P.W * 100 + "%"; c.style.height = P.h / P.H * 100 + "%";
   c.style.transform = "rotate(" + P.rot + "rad)";
+  const b = $("wbox"), L0 = P.cx - P.w / 2, T0 = P.cy - P.h / 2;
+  b.style.left = (L0 + P.box.l * P.w) / P.W * 100 + "%"; b.style.top = (T0 + P.box.t * P.h) / P.H * 100 + "%";
+  b.style.width = (P.box.r - P.box.l) * P.w / P.W * 100 + "%"; b.style.height = (P.box.b - P.box.t) * P.h / P.H * 100 + "%";
 }
 function showWaka() {
   const P = curShot.P, c = $("poemc");
@@ -649,7 +663,7 @@ function commitWaka() {
 }
 (function () {
   const box = $("shot"), inner = $("shotin"), p = new Map();
-  let mode = null, st = null, s = 1, x = 0, y = 0, moved = false;
+  let mode = null, st = null, s = 1, x = 0, y = 0, moved = false, hd = null;
   const apply = a => { inner.style.transition = a ? "transform .25s ease-out" : "none"; inner.style.transform = s === 1 ? "" : "translate(" + x + "px," + y + "px) scale(" + s + ")"; };
   const pts = () => [...p.values()];
   const begin = () => {   // 指の数が変わるたびに基準を取り直す
@@ -660,19 +674,39 @@ function commitWaka() {
     st = { mx, my, d, ang, s, x, y, P: P && { cx: P.cx, cy: P.cy, w: P.w, h: P.h, rot: P.rot } };
   };
   box.addEventListener("pointerdown", e => {
-    if (!p.size) { mode = e.target === $("poemc") && curShot ? "waka" : "photo"; moved = false; }
+    if (!p.size) {
+      const h = e.target.closest && e.target.closest(".wh");
+      mode = curShot && h ? "handle" : (e.target === $("poemc") && curShot ? "waka" : "photo"); moved = false;
+      if (mode === "handle") {   // つまみ：反対側を止めて、つまんだ側を引っぱって大きさを変える
+        const P = curShot.P, k = h.dataset.h, L0 = P.cx - P.w / 2, T0 = P.cy - P.h / 2;
+        const bx = [L0 + P.box.l * P.w, L0 + P.box.r * P.w], by = [T0 + P.box.t * P.h, T0 + P.box.b * P.h], cyb = (by[0] + by[1]) / 2;
+        const grab = { tl: [bx[0], by[0]], tr: [bx[1], by[0]], bl: [bx[0], by[1]], br: [bx[1], by[1]], l: [bx[0], cyb], r: [bx[1], cyb] }[k];
+        const anc = { tl: [bx[1], by[1]], tr: [bx[0], by[1]], bl: [bx[1], by[0]], br: [bx[0], by[0]], l: [bx[1], cyb], r: [bx[0], cyb] }[k];
+        hd = { k, grab, anc, P0: { cx: P.cx, cy: P.cy, w: P.w, h: P.h }, px: e.clientX, py: e.clientY };
+      }
+    }
     box.setPointerCapture(e.pointerId); p.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin();
   });
   box.addEventListener("pointermove", e => {
     if (!p.has(e.pointerId) || !st) return; p.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const v = pts();
     const mx = v.reduce((a, q) => a + q.x, 0) / v.length, my = v.reduce((a, q) => a + q.y, 0) / v.length;
-    if (mode === "waka") {
+    if (mode === "handle") {
+      if (e.pointerId !== [...p.keys()][0]) return;
+      const P = curShot.P, k = P.W / inner.getBoundingClientRect().width;
+      const gx = hd.grab[0] + (e.clientX - hd.px) * k, gy = hd.grab[1] + (e.clientY - hd.py) * k;
+      const d0x = hd.grab[0] - hd.anc[0], d0y = hd.grab[1] - hd.anc[1];
+      let f = (hd.k === "l" || hd.k === "r") ? (gx - hd.anc[0]) / d0x : ((gx - hd.anc[0]) * d0x + (gy - hd.anc[1]) * d0y) / (d0x * d0x + d0y * d0y);
+      f = Math.max(0.2 * P.w0 / hd.P0.w, Math.min(4 * P.w0 / hd.P0.w, f));
+      P.w = hd.P0.w * f; P.h = hd.P0.h * f;
+      P.cx = hd.anc[0] + (hd.P0.cx - hd.anc[0]) * f; P.cy = hd.anc[1] + (hd.P0.cy - hd.anc[1]) * f;
+      moved = true; placeWaka();
+    } else if (mode === "waka") {
       const P = curShot.P, k = P.W / inner.getBoundingClientRect().width;   // 画面の1pxが写真の何pxか
-      let f = 1, r = 0;
-      if (v.length > 1 && st.d) { f = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / st.d; r = Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) - st.ang; }
+      let f = 1;
+      if (v.length > 1 && st.d) f = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / st.d;
       f = Math.max(0.2 * P.w0 / st.P.w, Math.min(4 * P.w0 / st.P.w, f));
-      P.w = st.P.w * f; P.h = st.P.h * f; P.rot = st.P.rot + r;
+      P.w = st.P.w * f; P.h = st.P.h * f;
       P.cx = Math.max(0, Math.min(P.W, st.P.cx + (mx - st.mx) * k)); P.cy = Math.max(0, Math.min(P.H, st.P.cy + (my - st.my) * k));
       moved = true; placeWaka();
     } else if (v.length > 1 && st.d) { s = Math.max(1, Math.min(5, st.s * Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / st.d)); apply(false); }
@@ -683,11 +717,11 @@ function commitWaka() {
     p.delete(e.pointerId);
     if (mode === "photo" && s < 1.05) { s = 1; x = 0; y = 0; apply(true); }
     begin();
-    if (!p.size) { if (mode === "waka" && moved) commitWaka(); mode = null; }
+    if (!p.size) { if ((mode === "waka" || mode === "handle") && moved) commitWaka(); mode = null; hd = null; }
   };
   box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   window.resetShotZoom = () => { s = 1; x = 0; y = 0; apply(false); };
-  window.shotZoomed = () => s > 1 || mode === "waka" || p.size > 1;
+  window.shotZoomed = () => s > 1 || mode === "waka" || mode === "handle" || p.size > 1;
 })();
 
 // ---- camera ----
@@ -713,13 +747,14 @@ const poemInfo = () => infoP || (infoP = fetch("poems/info.json", { cache: "no-s
 async function prepWaka(photo, n) {
   const W = photo.width, H = photo.height;
   const img = await loadImg("poems/poem-" + pad3(n) + ".png"), info = await poemInfo();
-  let s, dx, dy;
+  let s, dx, dy, tb = null;
   if (info.version === 2) {
     const L = W >= H ? LAYOUT2.land : LAYOUT2.port, F = info.size, p = BYN[n];
     // 句の文字が実際に占める範囲（句の画像の中の座標）
     const rows = Math.max(...p.k.map((line, i) => info.offy[i] + [...line].length));
     const x0 = info.col1x - info.offx[4] * F - F / 2, x1 = info.col1x + F / 2;
     const y0 = info.pad, y1 = info.pad + rows * F;
+    tb = { x0, x1, y0, y1 };
     // 参考の比率で置き、はみ出す・端に寄りすぎるときは縮めて内側に収める
     const m = 0.05 * Math.min(W, H);
     s = Math.min(L.char * W / F, (W - 2 * m) / (x1 - x0), (H - 2 * m) / (y1 - y0));
@@ -733,6 +768,9 @@ async function prepWaka(photo, n) {
   }
   const dw = img.width * s, dh = img.height * s;
   const P = { photo, src: img, W, H, cx: dx + dw / 2, cy: dy + dh / 2, w: dw, h: dh, w0: dw, rot: 0, blur0: 0.15 * (info.size || 128) * s };
+  // 枠を出す範囲（文字が実際にある所。和歌の画像の幅・高さに対する割合）
+  const pd = 0.25 * (info.size || 128);
+  P.box = tb ? { l: Math.max(0, tb.x0 - pd) / img.width, r: Math.min(img.width, tb.x1 + pd) / img.width, t: Math.max(0, tb.y0 - pd) / img.height, b: Math.min(img.height, tb.y1 + pd) / img.height } : { l: 0, r: 1, t: 0, b: 1 };
   tintWaka(P);
   return P;
 }
