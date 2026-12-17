@@ -16,7 +16,7 @@
 <title>百人一首カメラ 試作</title>
 <link rel="stylesheet" href="https://use.typekit.net/cxp4kik.css">
 <style>
-:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#e2cc00;--bar:116px;
+:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#f8b500;--bar:116px;
 --mincho:"fot-matisse-pron","Hiragino Mincho ProN",serif;
 --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg stroke='%238d867a' stroke-width='1.2' fill='%231a1814'%3E%3Cg id='s'%3E%3Ccircle r='60'/%3E%3Ccircle r='46' fill='none'/%3E%3Ccircle r='32' fill='none'/%3E%3Ccircle r='18' fill='none'/%3E%3C/g%3E%3Cuse href='%23s' x='120' y='0'/%3E%3Cuse href='%23s' x='60' y='30'/%3E%3Cuse href='%23s' x='0' y='60'/%3E%3Cuse href='%23s' x='120' y='60'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -59,7 +59,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #shotimg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #poemc{position:absolute;transform-origin:center;touch-action:none}
 /* 和歌の拡大縮小の枠：白い細線、四隅と左右の真ん中に水色のつまみ */
-#wbox{position:absolute;border:1.5px solid rgba(255,255,255,.75);pointer-events:none;--c:#5fe3ef}
+#wbox{position:absolute;border:1.5px solid rgba(255,255,255,.75);pointer-events:none;--c:#5fe3ef;display:none}
+#wbox.on{display:block}
 #wbox .wh{position:absolute;width:44px;height:44px;pointer-events:auto;touch-action:none}
 #wbox .wh::before{content:"";position:absolute;width:14px;height:14px;border:0 solid var(--c)}
 #wbox [data-h=tl]{left:-22px;top:-22px}#wbox [data-h=tl]::before{left:20px;top:20px;border-width:3px 0 0 3px}
@@ -72,7 +73,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
-.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#e2cc00;animation:spin 1.5s ease-in-out infinite;flex:none}
+.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#f8b500;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #cbar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;background:rgba(24,26,20,.5)}
 #cbar .slot{display:flex;justify-content:center}
@@ -87,10 +88,17 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#15130f;padding:18px 18px calc(22px + env(safe-area-inset-bottom));border-radius:4px 4px 0 0;max-height:58%;overflow-y:auto;transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 .sheet.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #result{max-height:62%}
+#rgrip{height:28px;margin:-16px -18px 2px;display:flex;align-items:center;justify-content:center}
+#rgrip::before{content:"";width:38px;height:5px;border-radius:3px;background:#5a554b}
+#result.mini #newmsg,#result.mini #rinfo{display:none}
+#result.mini #save{margin-bottom:0}
 #save{width:43px;height:43px;margin:-5px 0 9px -5px;min-height:0;padding:0}#save img{width:27px;height:27px}
 #newmsg{margin:0 0 8px;color:var(--acc);font:800 16px/1.5 var(--mincho);letter-spacing:.04em}
 @media (orientation:landscape){
   #result{top:0;bottom:0;left:auto;right:0;width:42%;max-height:none;border-radius:0;transform:translateX(105%)}
+  #rgrip{position:absolute;left:0;top:0;bottom:0;width:24px;height:auto;margin:0}
+  #rgrip::before{width:5px;height:38px}
+  #result.mini{width:80px;padding-left:26px}
   #result.on{transform:none}
 }
 #rinfo>*,#pinfo>*,#vinfo>*{margin:0 0 14px}#rinfo>:last-child,#pinfo>:last-child,#vinfo>:last-child{margin-bottom:0}
@@ -161,7 +169,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
     <video id="v" playsinline muted autoplay></video>
     <div id="shot"><div id="shotin"><img id="shotimg" alt="写真"><canvas id="poemc"></canvas><div id="wbox"><i class="wh" data-h="tl"></i><i class="wh" data-h="tr"></i><i class="wh" data-h="bl"></i><i class="wh" data-h="br"></i><i class="wh mid" data-h="l"></i><i class="wh mid" data-h="r"></i></div></div></div>
     <button id="cback" class="ib" hidden aria-label="戻る"><img src="icons/back.svg" alt=""></button>
-    <div id="result" class="sheet"><p id="newmsg" hidden>新しい首を発見しました！</p><button id="save" class="ib" aria-label="ダウンロード"><img src="icons/download.svg" alt=""></button><div id="rinfo" class="info"></div></div>
+    <div id="result" class="sheet"><div id="rgrip" role="button" aria-label="情報をたたむ・ひらく"></div><p id="newmsg" hidden>新しい首を発見しました！</p><button id="save" class="ib" aria-label="ダウンロード"><img src="icons/download.svg" alt=""></button><div id="rinfo" class="info"></div></div>
     <div id="cbar">
       <div class="slot"></div>
       <div class="slot">
@@ -250,7 +258,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-18 回転をなくして拡大縮小の枠";
+const VERSION = "2026-12-18 枠はさわると表示・情報をたためる・黄色を変更";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -673,6 +681,11 @@ function commitWaka() {
     const P = curShot && curShot.P;
     st = { mx, my, d, ang, s, x, y, P: P && { cx: P.cx, cy: P.cy, w: P.w, h: P.h, rot: P.rot } };
   };
+  // 和歌にさわると枠とつまみを出し、和歌と枠以外にさわると消す
+  document.addEventListener("pointerdown", e => {
+    const on = !!curShot && !!e.target.closest && !!e.target.closest("#poemc, #wbox .wh");
+    $("wbox").classList.toggle("on", on);
+  }, true);
   box.addEventListener("pointerdown", e => {
     if (!p.size) {
       const h = e.target.closest && e.target.closest(".wh");
@@ -826,10 +839,30 @@ function cameraMode(result) {
   $("v-cam").classList.toggle("result", result);
   $("shoot").hidden = result; $("pick").hidden = result;
   $("cback").hidden = !result;
+  $("result").classList.remove("mini"); $("wbox").classList.remove("on");
   if (!result) { $("shot").style.display = "none"; curShot = null; setInfo($("v-cam"), $("result"), false); window.resetShotZoom(); }
   else setInfo($("v-cam"), $("result"), true);
 }
 addEventListener("resize", () => { if ($("v-cam").classList.contains("result")) setInfo($("v-cam"), $("result"), true); });
+// 結果の情報ウィンドウ：つまみをタップ、または下（横向きは右）へスワイプで小さくたたむ。上（横向きは左）へスワイプかタップでひらく
+function foldResult(mini) {
+  $("result").classList.toggle("mini", mini);
+  setInfo($("v-cam"), $("result"), true);
+}
+$("rgrip").onclick = () => foldResult(!$("result").classList.contains("mini"));
+(function () {
+  const sh = $("result"); let s0 = null;
+  sh.addEventListener("touchstart", e => { s0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, top: sh.scrollTop <= 0 }; }, { passive: true });
+  sh.addEventListener("touchend", e => {
+    if (!s0) return; const t0 = s0; s0 = null;
+    const q = e.changedTouches[0], dx = q.clientX - t0.x, dy = q.clientY - t0.y;
+    const land = matchMedia("(orientation:landscape)").matches, mini = sh.classList.contains("mini");
+    const d = land ? dx : dy, o = land ? dy : dx;
+    if (Math.abs(d) < 50 || Math.abs(d) < Math.abs(o) * 1.5) return;
+    if (d > 0 && !mini && (land || t0.top)) foldResult(true);
+    else if (d < 0 && mini) foldResult(false);
+  });
+})();
 $("shoot").onclick = () => {
   // 最初の許可を断ったときなど、カメラが動いていなければシャッターで開き直す
   if (!v.srcObject || !v.videoWidth) { startCamera(false); return; }
