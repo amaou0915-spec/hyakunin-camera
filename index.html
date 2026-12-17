@@ -8,7 +8,7 @@
 <title>百人一首カメラ 試作</title>
 <link rel="stylesheet" href="https://use.typekit.net/cxp4kik.css">
 <style>
-:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#317e70;--bar:116px;
+:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#e2cc00;--bar:116px;
 --mincho:"fot-matisse-pron","Hiragino Mincho ProN",serif;
 --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg stroke='%238d867a' stroke-width='1.2' fill='%231a1814'%3E%3Cg id='s'%3E%3Ccircle r='60'/%3E%3Ccircle r='46' fill='none'/%3E%3Ccircle r='32' fill='none'/%3E%3Ccircle r='18' fill='none'/%3E%3C/g%3E%3Cuse href='%23s' x='120' y='0'/%3E%3Cuse href='%23s' x='60' y='30'/%3E%3Cuse href='%23s' x='0' y='60'/%3E%3Cuse href='%23s' x='120' y='60'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -50,7 +50,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
-.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#317e70;animation:spin 1.5s ease-in-out infinite;flex:none}
+.spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#e2cc00;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 #cbar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;background:rgba(24,26,20,.5)}
 #cbar .slot{display:flex;justify-content:center}
@@ -228,7 +228,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-17 横向きのタブと撮影ボタンの高さをそろえる";
+const VERSION = "2026-12-18 黄色に変更・和歌の画面を右スワイプで図鑑へ";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -575,7 +575,7 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
 (function () {
   const main = document.querySelector("main");
   let st = null;
-  const cur = () => { const h = location.hash.slice(1) || "camera"; return ["album", "camera", "zukan"].includes(h) ? h : null; };
+  const cur = () => { const h = location.hash.slice(1) || "camera"; return ["album", "camera", "zukan"].includes(h) ? h : (/^poem-\d+$/.test(h) ? "poem" : null); };
   main.addEventListener("touchstart", e => {
     st = null;
     const name = cur();
@@ -592,6 +592,8 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
     const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (Date.now() - s.t > 700) return;
     const land = matchMedia("(orientation:landscape)").matches;
+    // 図鑑の和歌の画面：左から右へスワイプで図鑑に戻る（縦向き・横向きとも）
+    if (s.name === "poem") { if (dx >= 60 && dx >= Math.abs(dy) * 1.5) location.hash = "zukan"; return; }
     let order, step;
     if (!land) {   // 縦向き：左から アルバム・カメラ・図鑑
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
