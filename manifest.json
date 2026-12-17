@@ -1,0 +1,14 @@
+{
+  "name": "ココデ一首",
+  "short_name": "ココデ一首",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1814",
+  "theme_color": "#1a1814",
+  "icons": [
+    { "src": "icons/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/app-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

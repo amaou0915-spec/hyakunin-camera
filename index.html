@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/app-180.png">
+<link rel="icon" href="icons/app-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ココデ一首">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1814">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -46,7 +54,10 @@ nav .on-i{display:none}nav button.on .on-i{display:block}nav button.on .off-i{di
 #v-cam.on{display:block;overflow:hidden}
 #stage{position:absolute;inset:0;background:#000;overflow:hidden}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-#shot{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--sheet-h,0px));object-fit:contain;display:none;background:var(--bg);z-index:2;transition:height .35s cubic-bezier(.2,.8,.2,1)}
+#shot{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--sheet-h,0px));display:none;background:var(--bg);z-index:2;transition:height .35s cubic-bezier(.2,.8,.2,1);container-type:size;touch-action:none}
+#shotin{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh * var(--ar,1.5)));height:min(100cqh,calc(100cqw / var(--ar,1.5)));translate:-50% -50%;overflow:hidden}
+#shotimg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#poemc{position:absolute;transform-origin:center;touch-action:none}
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
 #busy.on{display:flex}
@@ -71,7 +82,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
   #result{top:0;bottom:0;left:auto;right:0;width:42%;max-height:none;border-radius:0;transform:translateX(105%)}
   #result.on{transform:none}
 }
-.info>*{margin:0 0 14px}.info>:last-child{margin-bottom:0}
+#rinfo>*,#pinfo>*,#vinfo>*{margin:0 0 14px}#rinfo>:last-child,#pinfo>:last-child,#vinfo>:last-child{margin-bottom:0}
 .poemtext{font:800 19px/1.8 var(--mincho);letter-spacing:.04em}
 .author{font:700 15px/1.6 var(--mincho);color:var(--teal)}
 .yaku{font:700 15px/1.8 var(--mincho)}
@@ -137,7 +148,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
 <section id="v-cam" class="on">
   <div id="stage">
     <video id="v" playsinline muted autoplay></video>
-    <img id="shot" alt="句を載せた写真">
+    <div id="shot"><div id="shotin"><img id="shotimg" alt="写真"><canvas id="poemc"></canvas></div></div>
     <button id="cback" class="ib" hidden aria-label="戻る"><img src="icons/back.svg" alt=""></button>
     <div id="result" class="sheet"><p id="newmsg" hidden>新しい首を発見しました！</p><button id="save" class="ib" aria-label="ダウンロード"><img src="icons/download.svg" alt=""></button><div id="rinfo" class="info"></div></div>
     <div id="cbar">
@@ -228,7 +239,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-18 黄色に変更・和歌の画面を右スワイプで図鑑へ";
+const VERSION = "2026-12-18 和歌を指で動かす・縦長も上に・情報の隙間";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -580,7 +591,7 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
     st = null;
     const name = cur();
     if (!name || e.touches.length !== 1 || viewer.classList.contains("on") || $("keydlg").classList.contains("on") || $("busy").classList.contains("on")) return;
-    if (e.target.closest(".sheet") || (window.shotZoomed && window.shotZoomed())) return;
+    if (e.target.closest(".sheet") || e.target.closest("#poemc") || (window.shotZoomed && window.shotZoomed())) return;
     const sec = $(VIEWS[name]);
     st = { name, x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(),
       top: sec.scrollTop <= 1, bottom: sec.scrollTop + sec.clientHeight >= sec.scrollHeight - 2 };
@@ -609,21 +620,74 @@ addEventListener("resize", () => { if (viewer.classList.contains("on")) { if (vi
   });
 })();
 
-// ---- 撮影直後の写真も2本指で拡大縮小 ----
+// ---- 撮影直後の画面：和歌を指で動かす（1本指で移動、2本指で拡大縮小と回転）。和歌の外は写真の拡大縮小 ----
+let curShot = null;   // { P, rec } 今見ている結果
+const putShot = rec => tx("shots", "readwrite", s => s.put(rec));
+function placeWaka() {
+  if (!curShot) return;
+  const P = curShot.P, c = $("poemc");
+  c.style.left = (P.cx - P.w / 2) / P.W * 100 + "%"; c.style.top = (P.cy - P.h / 2) / P.H * 100 + "%";
+  c.style.width = P.w / P.W * 100 + "%"; c.style.height = P.h / P.H * 100 + "%";
+  c.style.transform = "rotate(" + P.rot + "rad)";
+}
+function showWaka() {
+  const P = curShot.P, c = $("poemc");
+  c.width = P.t.width; c.height = P.t.height;
+  const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.drawImage(P.t, 0, 0);
+  placeWaka();
+}
+let saving = Promise.resolve();
+function commitWaka() {
+  const cs = curShot; if (!cs) return;
+  if (tintWaka(cs.P)) showWaka();   // 動かした先の明るさで白・黒を選び直す
+  saving = saving.then(async () => {
+    const c = drawWaka(cs.P);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    if (cs === curShot) lastBlob = blob;
+    if (cs.rec && cs.rec.id != null) { cs.rec.full = blob; cs.rec.thumb = await thumbOf(c); await putShot(cs.rec); }
+  }).catch(e => log("和歌の位置を保存できませんでした：" + e.message));
+}
 (function () {
-  const img = $("shot"), p = new Map(); let st = null, s = 1, x = 0, y = 0;
-  const apply = a => { img.style.transition = a ? "transform .25s ease-out, height .35s, width .35s" : "none"; img.style.transform = s === 1 ? "" : "translate(" + x + "px," + y + "px) scale(" + s + ")"; };
-  img.style.touchAction = "none";
-  img.addEventListener("pointerdown", e => { img.setPointerCapture(e.pointerId); p.set(e.pointerId, { x: e.clientX, y: e.clientY }); const v2 = [...p.values()]; st = { d: v2.length > 1 ? Math.hypot(v2[0].x - v2[1].x, v2[0].y - v2[1].y) : 0, s, x, y, px: e.clientX, py: e.clientY }; });
-  img.addEventListener("pointermove", e => {
-    if (!p.has(e.pointerId) || !st) return; p.set(e.pointerId, { x: e.clientX, y: e.clientY }); const v2 = [...p.values()];
-    if (v2.length > 1 && st.d) { s = Math.max(1, Math.min(5, st.s * Math.hypot(v2[0].x - v2[1].x, v2[0].y - v2[1].y) / st.d)); apply(false); }
-    else if (v2.length === 1 && s > 1) { x = st.x + e.clientX - st.px; y = st.y + e.clientY - st.py; apply(false); }
+  const box = $("shot"), inner = $("shotin"), p = new Map();
+  let mode = null, st = null, s = 1, x = 0, y = 0, moved = false;
+  const apply = a => { inner.style.transition = a ? "transform .25s ease-out" : "none"; inner.style.transform = s === 1 ? "" : "translate(" + x + "px," + y + "px) scale(" + s + ")"; };
+  const pts = () => [...p.values()];
+  const begin = () => {   // 指の数が変わるたびに基準を取り直す
+    const v = pts(); if (!v.length) { st = null; return; }
+    const mx = v.reduce((a, q) => a + q.x, 0) / v.length, my = v.reduce((a, q) => a + q.y, 0) / v.length;
+    const d = v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0, ang = v.length > 1 ? Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) : 0;
+    const P = curShot && curShot.P;
+    st = { mx, my, d, ang, s, x, y, P: P && { cx: P.cx, cy: P.cy, w: P.w, h: P.h, rot: P.rot } };
+  };
+  box.addEventListener("pointerdown", e => {
+    if (!p.size) { mode = e.target === $("poemc") && curShot ? "waka" : "photo"; moved = false; }
+    box.setPointerCapture(e.pointerId); p.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin();
   });
-  const end = e => { p.delete(e.pointerId); if (s < 1.05) { s = 1; x = 0; y = 0; apply(true); } const v2 = [...p.values()]; st = v2.length ? { d: 0, s, x, y, px: v2[0].x, py: v2[0].y } : null; };
-  img.addEventListener("pointerup", end); img.addEventListener("pointercancel", end);
+  box.addEventListener("pointermove", e => {
+    if (!p.has(e.pointerId) || !st) return; p.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const v = pts();
+    const mx = v.reduce((a, q) => a + q.x, 0) / v.length, my = v.reduce((a, q) => a + q.y, 0) / v.length;
+    if (mode === "waka") {
+      const P = curShot.P, k = P.W / inner.getBoundingClientRect().width;   // 画面の1pxが写真の何pxか
+      let f = 1, r = 0;
+      if (v.length > 1 && st.d) { f = Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / st.d; r = Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x) - st.ang; }
+      f = Math.max(0.2 * P.w0 / st.P.w, Math.min(4 * P.w0 / st.P.w, f));
+      P.w = st.P.w * f; P.h = st.P.h * f; P.rot = st.P.rot + r;
+      P.cx = Math.max(0, Math.min(P.W, st.P.cx + (mx - st.mx) * k)); P.cy = Math.max(0, Math.min(P.H, st.P.cy + (my - st.my) * k));
+      moved = true; placeWaka();
+    } else if (v.length > 1 && st.d) { s = Math.max(1, Math.min(5, st.s * Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / st.d)); apply(false); }
+    else if (v.length === 1 && s > 1) { x = st.x + mx - st.mx; y = st.y + my - st.my; apply(false); }
+  });
+  const end = e => {
+    if (!p.has(e.pointerId)) return;
+    p.delete(e.pointerId);
+    if (mode === "photo" && s < 1.05) { s = 1; x = 0; y = 0; apply(true); }
+    begin();
+    if (!p.size) { if (mode === "waka" && moved) commitWaka(); mode = null; }
+  };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   window.resetShotZoom = () => { s = 1; x = 0; y = 0; apply(false); };
-  window.shotZoomed = () => s > 1 || p.size > 1;
+  window.shotZoomed = () => s > 1 || mode === "waka" || p.size > 1;
 })();
 
 // ---- camera ----
@@ -645,10 +709,9 @@ const LAYOUT2 = {
 };
 let infoP = null;
 const poemInfo = () => infoP || (infoP = fetch("poems/info.json", { cache: "no-store" }).then(r => r.ok ? r.json() : {}).catch(() => ({})));
-async function compose(photo, n) {
-  const W = photo.width, H = photo.height, out = document.createElement("canvas");
-  out.width = W; out.height = H;
-  const x = out.getContext("2d"); x.drawImage(photo, 0, 0);
+// 和歌を置く情報（写真・色を付けた和歌・中心・大きさ・回転）を作る
+async function prepWaka(photo, n) {
+  const W = photo.width, H = photo.height;
   const img = await loadImg("poems/poem-" + pad3(n) + ".png"), info = await poemInfo();
   let s, dx, dy;
   if (info.version === 2) {
@@ -661,8 +724,6 @@ async function compose(photo, n) {
     const m = 0.05 * Math.min(W, H);
     s = Math.min(L.char * W / F, (W - 2 * m) / (x1 - x0), (H - 2 * m) / (y1 - y0));
     dx = L.col1 * W - info.col1x * s; dy = L.top * H - info.pad * s;
-    // 縦長の写真は句を下に置く（下の余白は参考画像の上の余白と同じ）
-    if (W < H) dy = H - L.top * H - y1 * s;
     dx = Math.min(dx, W - m - x1 * s); dx = Math.max(dx, m - x0 * s);
     dy = Math.max(dy, m - y0 * s); dy = Math.min(dy, H - m - y1 * s);
   } else {
@@ -671,21 +732,47 @@ async function compose(photo, n) {
     dy = H * LAYOUT.top - LAYOUT.imgPad * s;
   }
   const dw = img.width * s, dh = img.height * s;
-  const rx = Math.max(0, Math.floor(dx)), ry = Math.max(0, Math.floor(dy));
-  const rw = Math.max(1, Math.min(W - rx, Math.floor(dw))), rh = Math.max(1, Math.min(H - ry, Math.floor(dh)));
-  const px = x.getImageData(rx, ry, rw, rh).data;
-  let sum = 0; for (let i = 0; i < px.length; i += 4) sum += (px[i] * 0.299 + px[i+1] * 0.587 + px[i+2] * 0.114);
-  const lum = sum / (px.length / 4) / 255, dark = lum > BRIGHT;
-  const t = document.createElement("canvas"); t.width = img.width; t.height = img.height;
-  const tx2 = t.getContext("2d"); tx2.drawImage(img, 0, 0);
-  if (dark) { tx2.globalCompositeOperation = "source-in"; tx2.fillStyle = "#111"; tx2.fillRect(0, 0, t.width, t.height); }
+  const P = { photo, src: img, W, H, cx: dx + dw / 2, cy: dy + dh / 2, w: dw, h: dh, w0: dw, rot: 0, blur0: 0.15 * (info.size || 128) * s };
+  tintWaka(P);
+  return P;
+}
+// 和歌の下の明るさを測って、白い文字か黒い文字かを決める
+function tintWaka(P) {
+  const c = Math.abs(Math.cos(P.rot)), sn = Math.abs(Math.sin(P.rot));
+  const bw = P.w * c + P.h * sn, bh = P.w * sn + P.h * c;
+  const rx = Math.max(0, Math.floor(P.cx - bw / 2)), ry = Math.max(0, Math.floor(P.cy - bh / 2));
+  const rw = Math.max(1, Math.min(P.W - rx, Math.floor(bw))), rh = Math.max(1, Math.min(P.H - ry, Math.floor(bh)));
+  let lum = 0.5;
+  if (rx < P.W && ry < P.H) {
+    const px = P.photo.getContext("2d").getImageData(Math.min(rx, P.W - 1), Math.min(ry, P.H - 1), rw, rh).data;
+    let sum = 0; for (let i = 0; i < px.length; i += 4) sum += (px[i] * 0.299 + px[i+1] * 0.587 + px[i+2] * 0.114);
+    lum = sum / (px.length / 4) / 255;
+  }
+  const dark = lum > BRIGHT;
+  if (P.t && P.dark === dark) return false;
+  P.lum = lum; P.dark = dark;
+  const t = P.t || document.createElement("canvas"); t.width = P.src.width; t.height = P.src.height;
+  const tx2 = t.getContext("2d"); tx2.clearRect(0, 0, t.width, t.height); tx2.drawImage(P.src, 0, 0);
+  if (dark) { tx2.globalCompositeOperation = "source-in"; tx2.fillStyle = "#111"; tx2.fillRect(0, 0, t.width, t.height); tx2.globalCompositeOperation = "source-over"; }
+  P.t = t;
+  return true;
+}
+// 写真に和歌を重ねた1枚を作る
+function drawWaka(P) {
+  const out = document.createElement("canvas"); out.width = P.W; out.height = P.H;
+  const x = out.getContext("2d"); x.drawImage(P.photo, 0, 0);
   // 文字のうしろに、反対の色の影を不透明度5%でうっすら（白い文字なら黒、黒い文字なら白）
   x.save();
-  x.shadowColor = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
-  x.shadowBlur = 0.15 * (info.size || 128) * s; x.shadowOffsetX = 0; x.shadowOffsetY = 0;
-  x.drawImage(t, dx, dy, dw, dh);
+  x.translate(P.cx, P.cy); x.rotate(P.rot);
+  x.shadowColor = P.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)";
+  x.shadowBlur = P.blur0 * P.w / P.w0; x.shadowOffsetX = 0; x.shadowOffsetY = 0;
+  x.drawImage(P.t, -P.w / 2, -P.h / 2, P.w, P.h);
   x.restore();
-  return { canvas: out, lum, dark };
+  return out;
+}
+async function compose(photo, n) {
+  const P = await prepWaka(photo, n);
+  return { canvas: drawWaka(P), lum: P.lum, dark: P.dark, P };
 }
 function thumbOf(canvas) {
   const S = 360, c = document.createElement("canvas"), side = Math.min(canvas.width, canvas.height);
@@ -701,7 +788,7 @@ function cameraMode(result) {
   $("v-cam").classList.toggle("result", result);
   $("shoot").hidden = result; $("pick").hidden = result;
   $("cback").hidden = !result;
-  if (!result) { $("shot").style.display = "none"; setInfo($("v-cam"), $("result"), false); window.resetShotZoom(); }
+  if (!result) { $("shot").style.display = "none"; curShot = null; setInfo($("v-cam"), $("result"), false); window.resetShotZoom(); }
   else setInfo($("v-cam"), $("result"), true);
 }
 addEventListener("resize", () => { if ($("v-cam").classList.contains("result")) setInfo($("v-cam"), $("result"), true); });
@@ -757,13 +844,16 @@ async function run(photo) {
     const p = ans && BYN[+ans.n];
     if (!p) throw new Error("答えが読めませんでした（stop_reason=" + j.stop_reason + "）：" + (txt.slice(0, 200) || "（文字なし）"));
     const done = await compose(photo, p.n);
-    $("shot").src = done.canvas.toDataURL("image/jpeg", 0.92); $("shot").style.display = "block";
+    curShot = { P: done.P, rec: null };
+    $("shot").style.setProperty("--ar", photo.width / photo.height);
+    $("shotimg").src = photo.toDataURL("image/jpeg", 0.92); showWaka(); $("shot").style.display = "block";
     lastBlob = await new Promise(r => done.canvas.toBlob(r, "image/jpeg", 0.92));
     lastName = "hyakunin-" + pad3(p.n) + "-" + Date.now() + ".jpg";
     let isNew = false;
     try {
       isNew = !(await allCollected()).some(c => c.n === p.n);
-      await addShot({ n: p.n, time: Date.now(), why: ans.why || "", full: lastBlob, thumb: await thumbOf(done.canvas) });
+      const rec = { n: p.n, time: Date.now(), why: ans.why || "", full: lastBlob, thumb: await thumbOf(done.canvas) };
+      rec.id = await addShot(rec); if (curShot && curShot.P === done.P) curShot.rec = rec;
       await collect(p.n);
     } catch (e) { log("アルバムに入れられませんでした：" + e.message); }
     fillInfo($("rinfo"), p, ans.why || "");
