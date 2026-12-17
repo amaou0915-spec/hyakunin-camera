@@ -16,7 +16,7 @@
 <title>百人一首カメラ 試作</title>
 <link rel="stylesheet" href="https://use.typekit.net/cxp4kik.css">
 <style>
-:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#be3e19;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#f8b500;--bar:116px;
+:root{--bg:#1a1814;--ink:#fff;--sub:#a39a8a;--acc:#c81528;--gold:#c9a75a;--card:#221f1a;--line:#2e2a23;--frame:#8d867a;--nav:56px;--teal:#f8b500;--bar:116px;
 --mincho:"fot-matisse-pron","Hiragino Mincho ProN",serif;
 --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg stroke='%238d867a' stroke-width='1.2' fill='%231a1814'%3E%3Cg id='s'%3E%3Ccircle r='60'/%3E%3Ccircle r='46' fill='none'/%3E%3Ccircle r='32' fill='none'/%3E%3Ccircle r='18' fill='none'/%3E%3C/g%3E%3Cuse href='%23s' x='120' y='0'/%3E%3Cuse href='%23s' x='60' y='30'/%3E%3Cuse href='%23s' x='0' y='60'/%3E%3Cuse href='%23s' x='120' y='60'/%3E%3C/g%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -258,7 +258,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-18 枠はさわると表示・情報をたためる・黄色を変更";
+const VERSION = "2026-12-18 赤を#c81528に";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
