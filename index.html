@@ -72,6 +72,19 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #wbox [data-h=r]{right:-22px}#wbox [data-h=r]::before{right:20px}
 #cback{position:absolute;left:10px;top:10px;z-index:6;background:#0006}
 #busy{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:7}
+/* 新しい首を図鑑に登録するアニメーション */
+#reg{position:absolute;inset:0;z-index:8;background:#000;display:none;overflow:hidden}
+#reg.on{display:block}
+#reggrid{position:absolute;left:50%;top:46%;display:grid;grid-template-columns:repeat(10,var(--c));gap:var(--g);transform:translate(-50%,-50%)}
+#reggrid i{width:var(--c);height:var(--c);border-radius:calc(var(--c) * .16);background:#141210 center/cover no-repeat;position:relative;font:500 calc(var(--c) * .26) var(--mincho);color:#4d473e;font-style:normal;padding:2px 3px;box-sizing:border-box}
+#reggrid i.got{color:#fff;opacity:.55}
+#reggrid i.me{color:#fff;box-shadow:0 0 0 2px var(--teal);z-index:1}
+#regphoto{position:absolute;left:0;top:0;border-radius:10px;background:center/cover no-repeat;box-shadow:0 8px 30px rgba(0,0,0,.6);z-index:2}
+#regtext{position:absolute;left:0;right:0;bottom:18%;text-align:center;font:800 20px/1.6 var(--mincho);letter-spacing:.08em;color:#fff;opacity:0}
+#regtext small{display:block;font:700 14px var(--mincho);color:var(--teal);letter-spacing:.04em}
+@media (orientation:landscape){#reggrid{top:42%}#regtext{bottom:5%}}
+#busy.quiet .spinner{visibility:hidden}
+#regskip{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:18px;padding:8px 16px;font:700 14px var(--mincho);letter-spacing:.08em}
 #busy.on{display:flex}
 .spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#f8b500;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -93,7 +106,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #result.mini #newmsg,#result.mini #rinfo{display:none}
 #result.mini #save{margin-bottom:0}
 #save{width:43px;height:43px;margin:-5px 0 9px -5px;min-height:0;padding:0}#save img{width:27px;height:27px}
-#newmsg{margin:0 0 8px;color:var(--acc);font:800 16px/1.5 var(--mincho);letter-spacing:.04em}
+#newmsg{margin:0 0 8px;color:#ff5a64;font:800 16px/1.5 var(--mincho);letter-spacing:.04em}
 @media (orientation:landscape){
   #result{top:0;bottom:0;left:auto;right:0;width:42%;max-height:none;border-radius:0;transform:translateX(105%)}
   #rgrip{position:absolute;left:0;top:0;bottom:0;width:24px;height:auto;margin:0}
@@ -105,7 +118,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 .poemtext{font:800 19px/1.8 var(--mincho);letter-spacing:.04em}
 .author{font:700 15px/1.6 var(--mincho);color:var(--teal)}
 .yaku{font:700 15px/1.8 var(--mincho)}
-.yaku b{font-weight:800}
+.yaku b{font-weight:800;color:var(--teal)}
 .who b{color:var(--teal)}
 .date{font-size:12px;color:var(--sub)}
 input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-radius:2px;border:1px solid var(--line);background:#12100d;color:var(--ink)}
@@ -181,6 +194,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
       </div>
     </div>
     <div id="busy"><div class="spinner"></div></div>
+    <div id="reg"><div id="reggrid"></div><div id="regphoto"></div><p id="regtext"></p><button id="regskip">スキップ</button></div>
   </div>
 </section>
 
@@ -258,20 +272,24 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-18 シャッター音・アルバムの点滅・枠";
+const VERSION = "2026-12-21 情報の並びを変更・図鑑登録アニメーション";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
-function fillInfo(box, p, why, date) {
+// 情報の並び
+//  写真の情報（生成画面・写真を大きく見る画面）：番号／選んだ理由／作者／和歌（ひらがな）／現代語訳／生成日時
+//  図鑑のページ（zukan=true）：番号／作者／和歌（ひらがな）／現代語訳
+function fillInfo(box, p, why, date, zukan) {
   box.textContent = "";
   const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; box.appendChild(e); return e; };
-  const head = (cls, h, text) => { const e = add("p", cls); const b = document.createElement("b"); b.textContent = h; e.append(b, document.createElement("br"), text); return e; };
+  const head = (h, text) => { const e = add("p", "yaku"); const b = document.createElement("b"); b.textContent = h; e.append(b, document.createElement("br"), text); return e; };
   add("p", "yaku", String(p.n));
-  add("div", "poemtext", p.h.join("　"));
+  if (!zukan && why) head("選んだ理由", why);
   add("p", "author", p.a);
-  const y = add("p", "yaku"); const b1 = document.createElement("b"); b1.textContent = "現代語訳"; y.append(b1, document.createElement("br"), p.y);
-  if (why) { const w = add("p", "yaku"); const b2 = document.createElement("b"); b2.textContent = "選んだ理由"; w.append(b2, document.createElement("br"), why); }
-  if (date) add("p", "date", date);
+  const w = add("p", "yaku waka");                       // 上の句（3句）改行 下の句（2句）
+  w.append(p.h.slice(0, 3).join("　"), document.createElement("br"), p.h.slice(3).join("　"));
+  head("現代語訳", p.y);
+  if (!zukan && date) add("p", "date", date);
 }
 
 // ---- アルバム・図鑑の左上のバー：1秒さわらなければ左へ引っ込み、画面にさわると戻る ----
@@ -403,7 +421,7 @@ async function renderZukan() {
 async function renderPoem(n) {
   freeUrls();
   const p = BYN[n]; if (!p) { location.hash = "zukan"; return; }
-  fillInfo($("pinfo"), p);
+  fillInfo($("pinfo"), p, "", "", true);
   const shots = (await allShots()).filter(s => s.n === n).sort((a, b) => b.time - a.time), g = $("pgrid");
   g.textContent = "";
   $("pcount").textContent = shots.length ? "この句で撮った写真：" + shots.length + "枚" : "まだこの句の写真はありません。";
@@ -951,15 +969,17 @@ async function run(photo) {
     $("shotimg").src = photo.toDataURL("image/jpeg", 0.92); showWaka(); $("shot").style.display = "block";
     lastBlob = await new Promise(r => done.canvas.toBlob(r, "image/jpeg", 0.92));
     lastName = "hyakunin-" + pad3(p.n) + "-" + Date.now() + ".jpg";
-    let isNew = false;
+    let isNew = false, thumb = null;
     try {
       isNew = !(await allCollected()).some(c => c.n === p.n);
-      const rec = { n: p.n, time: Date.now(), why: ans.why || "", full: lastBlob, thumb: await thumbOf(done.canvas) };
+      thumb = await thumbOf(done.canvas);
+      const rec = { n: p.n, time: Date.now(), why: ans.why || "", full: lastBlob, thumb };
       rec.id = await addShot(rec); if (curShot && curShot.P === done.P) curShot.rec = rec;
       await collect(p.n);
     } catch (e) { log("アルバムに入れられませんでした：" + e.message); }
     fillInfo($("rinfo"), p, ans.why || "");
     $("newmsg").hidden = !isNew;
+    if (isNew && thumb) { try { await playRegister(p, thumb); } catch (e) { log("登録アニメーション：" + e.message); $("reg").classList.remove("on"); } }
     cameraMode(true);
     $("wbox").classList.add("on");   // できた時点で拡大縮小の枠を出しておく
   } catch (e) {
@@ -967,9 +987,57 @@ async function run(photo) {
     if (/HTTP 401/.test(e.message)) askKey(); else alert("和歌を選べませんでした。\n" + e.message);
   }
   $("shoot").disabled = false; $("pick").disabled = false;
-  $("busy").classList.remove("on");
+  $("busy").classList.remove("on", "quiet");
 }
 $("cback").onclick = () => cameraMode(false);
+
+// ---- 新しい首を図鑑に登録するアニメーション（約2.5秒、左下のスキップで飛ばせる） ----
+async function playRegister(p, thumbBlob) {
+  const reg = $("reg"), grid = $("reggrid"), ph = $("regphoto"), tx = $("regtext");
+  const W = reg.clientWidth || innerWidth, H = reg.clientHeight || innerHeight;
+  const land = W > H, c = Math.floor(Math.min(W * 0.86, H * (land ? 0.6 : 0.62)) / 10.6), gap = Math.max(2, Math.round(c * 0.12));
+  grid.style.setProperty("--c", c + "px"); grid.style.setProperty("--g", gap + "px");
+  // 今までに集めた首（今回の首はまだ空き）を並べる
+  let latest = {};
+  try { (await allShots()).forEach(s => { if (s.n !== p.n && (!latest[s.n] || latest[s.n].time < s.time)) latest[s.n] = s; }); } catch (e) {}
+  const urls = [];
+  grid.textContent = "";
+  let target = null;
+  POEMS.forEach(q => {
+    const i = document.createElement("i"); i.textContent = q.n;
+    if (latest[q.n]) { const u = URL.createObjectURL(latest[q.n].thumb); urls.push(u); i.style.backgroundImage = "url(" + u + ")"; i.className = "got"; }
+    if (q.n === p.n) target = i;
+    grid.appendChild(i);
+  });
+  const pu = URL.createObjectURL(thumbBlob); urls.push(pu);
+  ph.style.backgroundImage = "url(" + pu + ")";
+  tx.innerHTML = ""; tx.append("No." + String(p.n).padStart(3, "0") + "　図鑑に登録しました");
+  const sm = document.createElement("small"); sm.textContent = p.a; tx.appendChild(sm);
+  reg.classList.add("on"); $("busy").classList.add("quiet");
+  const big = Math.min(W * 0.62, H * 0.42);
+  ph.style.width = ph.style.height = big + "px";
+  const tr = target.getBoundingClientRect(), rr = reg.getBoundingClientRect();
+  const cx = W / 2 - big / 2, cy = H * (land ? 0.42 : 0.46) - big / 2, s = c / big;
+  const tx0 = tr.left - rr.left, ty0 = tr.top - rr.top;
+  const anims = [];
+  const A = (el, kf, o) => { const a = el.animate(kf, Object.assign({ fill: "forwards", easing: "cubic-bezier(.2,.8,.2,1)" }, o)); anims.push(a); return a; };
+  A(grid, [{ opacity: 0, transform: "translate(-50%,-50%) scale(1.06)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)" }], { duration: 350 });
+  A(ph, [{ opacity: 0, transform: `translate(${cx}px,${cy}px) scale(.85)` }, { opacity: 1, transform: `translate(${cx}px,${cy}px) scale(1)` }], { duration: 300, delay: 200 });
+  A(ph, [{ transform: `translate(${cx}px,${cy}px) scale(1)`, borderRadius: "10px" }, { transform: `translate(${tx0 - big * (1 - s) / 2}px,${ty0 - big * (1 - s) / 2}px) scale(${s})`, borderRadius: (c * 0.16 / s) + "px" }], { duration: 750, delay: 650, easing: "cubic-bezier(.6,0,.2,1)", composite: "replace" });
+  A(target, [{ boxShadow: "0 0 0 2px #f8b500, 0 0 0 0 rgba(248,181,0,.9)" }, { boxShadow: "0 0 0 2px #f8b500, 0 0 0 " + Math.round(c * 0.7) + "px rgba(248,181,0,0)" }], { duration: 600, delay: 1400, easing: "ease-out" });
+  A(tx, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 350, delay: 1450 });
+  setTimeout(() => target.classList.add("me"), 1400);
+  await new Promise(res => {
+    let done = false;
+    const end = () => { if (done) return; done = true; clearTimeout(tm); res(); };
+    const tm = setTimeout(end, 2500);
+    $("regskip").onclick = end;
+  });
+  await reg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.catch(() => {});
+  reg.classList.remove("on"); reg.getAnimations().forEach(a => a.cancel());
+  anims.forEach(a => a.cancel()); target.classList.remove("me");
+  urls.forEach(u => URL.revokeObjectURL(u));
+}
 
 async function shareBlob(blob, name) {
   const file = new File([blob], name, { type: "image/jpeg" });
