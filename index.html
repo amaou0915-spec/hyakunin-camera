@@ -77,12 +77,13 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #regfly{position:absolute;inset:0;z-index:30;display:none;pointer-events:none}
 #regfly.on{display:block}
 #regphoto{position:absolute;left:0;top:0;border-radius:10px;background:center/cover no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-#regtext{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);white-space:nowrap;text-align:center;font:800 17px/1.5 var(--mincho);letter-spacing:.08em;color:#fff;background:rgba(10,9,8,.82);padding:10px 20px;border-radius:12px;opacity:0}
-#regtext small{display:block;font:700 13px var(--mincho);color:var(--teal);letter-spacing:.04em}
+#regfly::before{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.55) 45%,rgba(0,0,0,0))}
+#regtext{position:absolute;left:50%;bottom:40px;transform:translate(-50%,50%);white-space:nowrap;text-align:center;font:800 17px/1.4 var(--mincho);letter-spacing:.08em;color:#fff;margin:0;opacity:0}
+#regflash{position:absolute;left:0;top:0;border-radius:10px;background:#fff;opacity:0;pointer-events:none}
 #regskip{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:16px;pointer-events:auto;background:none;border:0;padding:10px;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
 #regskip img{width:26px;height:26px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
 #regskip:active{transform:scale(.88)}
-@media (orientation:landscape){#regtext{bottom:16px}#regskip{bottom:10px}}
+@media (orientation:landscape){#regfly::before{height:110px}#regtext{bottom:34px}#regskip{bottom:10px}}
 #busy.on{display:flex}
 .spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#f8b500;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -207,7 +208,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
   <div class="grid" id="agrid"></div>
 </div></section>
 
-<div id="regfly"><div id="regphoto"></div><p id="regtext"></p><button id="regskip" aria-label="スキップ"><img src="icons/skip.svg" alt=""></button></div>
+<div id="regfly"><div id="regphoto"></div><div id="regflash"></div><p id="regtext"></p><button id="regskip" aria-label="スキップ"><img src="icons/skip.svg" alt=""></button></div>
 <section id="v-zukan"><div class="page">
   <img class="title" src="img/title_zukan.png" alt="図鑑">
   <div class="head">
@@ -274,7 +275,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-22 スキップをアイコンに";
+const VERSION = "2026-12-22 登録アニメーションを上からスクロール・白く光る";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
@@ -993,51 +994,59 @@ async function run(photo) {
 }
 $("cback").onclick = () => cameraMode(false);
 
-// ---- 新しい首を図鑑に登録するアニメーション（いつもの図鑑の画面で、その番号のマスに写真が収まる。約2.5秒、左下で飛ばせる） ----
+// ---- 新しい首を図鑑に登録するアニメーション（約2.5秒、左下で飛ばせる） ----
+// 図鑑のいちばん上から、新しい首のマスまでスクロール → 写真がマスに入る瞬間に白く光る → 下に「No.○○○　図鑑に登録しました」
 async function playRegister(p, thumbBlob) {
-  const sec = $("v-zukan"), fly = $("regfly"), ph = $("regphoto"), tx = $("regtext");
+  const sec = $("v-zukan"), fly = $("regfly"), ph = $("regphoto"), fl = $("regflash"), tx = $("regtext");
   await renderZukan();
-  // 今回の首は、まだ空きのマスとして見せる
   const cells = [...$("zgrid").children], target = cells[p.n - 1];
   const before = cells.filter(c => c.classList.contains("got")).length - (target.classList.contains("got") ? 1 : 0);
   const bg = target.style.backgroundImage;
-  target.style.backgroundImage = ""; target.className = "cell no";
+  target.style.backgroundImage = ""; target.className = "cell no";   // 今回の首は、まだ空きのマスとして見せる
   $("zcount").textContent = before + "/100"; $("bar").firstElementChild.style.width = before + "%";
+  sec.scrollTop = 0;
   sec.classList.add("reg"); fly.classList.add("on"); $("busy").classList.add("quiet");
-  // その番号のマスが画面のまんなかに来るようにスクロール
-  const sr = sec.getBoundingClientRect(), tr0 = target.getBoundingClientRect();
-  sec.scrollTop += (tr0.top - sr.top) - (sec.clientHeight - tr0.height) / 2;
-  const fr = fly.getBoundingClientRect(), tr = target.getBoundingClientRect();
-  const W = fr.width, H = fr.height, big = Math.min(W * 0.6, H * 0.45), s = tr.width / big;
-  const cx = (W - big) / 2, cy = (H - big) / 2, tx0 = tr.left - fr.left - big * (1 - s) / 2, ty0 = tr.top - fr.top - big * (1 - s) / 2;
+  ph.style.opacity = "0"; fl.style.opacity = "0";
+  tx.textContent = "No." + String(p.n).padStart(3, "0") + "　図鑑に登録しました";
   const pu = URL.createObjectURL(thumbBlob);
-  ph.style.width = ph.style.height = big + "px"; ph.style.backgroundImage = "url(" + pu + ")";
-  tx.textContent = ""; tx.append("No." + String(p.n).padStart(3, "0") + "　図鑑に登録しました");
-  const sm = document.createElement("small"); sm.textContent = p.a; tx.appendChild(sm);
-  const anims = [], E = "cubic-bezier(.2,.8,.2,1)";
-  const A = (el, kf, o) => { const a = el.animate(kf, Object.assign({ fill: "both", easing: E }, o)); anims.push(a); return a; };
-  A(sec, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
-  A(ph, [{ opacity: 0, transform: `translate(${cx}px,${cy}px) scale(.85)` }, { opacity: 1, transform: `translate(${cx}px,${cy}px) scale(1)` }], { duration: 300, delay: 250 });
-  A(ph, [{ transform: `translate(${cx}px,${cy}px) scale(1)` }, { transform: `translate(${tx0}px,${ty0}px) scale(${s})` }], { duration: 700, delay: 700, easing: "cubic-bezier(.6,0,.2,1)" });
-  const land = setTimeout(() => {   // 収まったら、いつもの「集めたマス」の見た目にして数とバーを進める
+  const anims = [], timers = [];
+  let stopped = false;
+  const A = (el, kf, o) => { const a = el.animate(kf, Object.assign({ fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" }, o)); anims.push(a); return a; };
+  const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+  const skip = new Promise(res => { $("regskip").onclick = () => { stopped = true; res(); }; });
+  const run = (async () => {
+    A(sec, [{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    await wait(200);
+    // いちばん上から、そのマスがまんなかに来るところまでスクロール
+    const sr = sec.getBoundingClientRect(), tr0 = target.getBoundingClientRect();
+    const goal = Math.max(0, Math.min(sec.scrollHeight - sec.clientHeight, (tr0.top - sr.top) - (sec.clientHeight - tr0.height) / 2));
+    const T = 700, t0 = performance.now();
+    await new Promise(r => { const step = now => { if (stopped) return r(); const k = Math.min(1, (now - t0) / T), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; sec.scrollTop = goal * e; if (k < 1) requestAnimationFrame(step); else r(); }; requestAnimationFrame(step); });
+    if (stopped) return;
+    // 写真がまんなかに出て、マスへ飛んで入る
+    const fr = fly.getBoundingClientRect(), tr = target.getBoundingClientRect();
+    const W = fr.width, H = fr.height, big = Math.min(W * 0.6, H * 0.45), s = tr.width / big;
+    const cx = (W - big) / 2, cy = (H - big) / 2, tx0 = tr.left - fr.left - big * (1 - s) / 2, ty0 = tr.top - fr.top - big * (1 - s) / 2;
+    ph.style.width = ph.style.height = big + "px"; ph.style.backgroundImage = "url(" + pu + ")"; ph.style.opacity = "";
+    fl.style.width = tr.width + "px"; fl.style.height = tr.height + "px"; fl.style.transform = `translate(${tr.left - fr.left}px,${tr.top - fr.top}px)`;
+    A(ph, [{ opacity: 0, transform: `translate(${cx}px,${cy}px) scale(.85)` }, { opacity: 1, transform: `translate(${cx}px,${cy}px) scale(1)` }], { duration: 200 });
+    await wait(200); if (stopped) return;
+    A(ph, [{ transform: `translate(${cx}px,${cy}px) scale(1)` }, { transform: `translate(${tx0}px,${ty0}px) scale(${s})` }], { duration: 550, easing: "cubic-bezier(.6,0,.2,1)" });
+    await wait(550); if (stopped) return;
+    // マスに入った瞬間、白く光ってすぐ戻る
     target.style.backgroundImage = bg || "url(" + pu + ")"; target.className = "cell got";
     ph.style.visibility = "hidden";
     $("zcount").textContent = (before + 1) + "/100"; $("bar").firstElementChild.style.width = (before + 1) + "%";
-    A(target, [{ boxShadow: "0 0 0 3px #f8b500, 0 0 0 0 rgba(248,181,0,.8)" }, { boxShadow: "0 0 0 3px #f8b500, 0 0 0 26px rgba(248,181,0,0)" }], { duration: 700, easing: "ease-out", fill: "none" });
-    A(target, [{ transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 400, fill: "none" });
-  }, 1400);
-  A(tx, [{ opacity: 0, transform: "translate(-50%,8px)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 350, delay: 1450 });
-  await new Promise(res => {
-    let done = false;
-    const end = () => { if (done) return; done = true; clearTimeout(tm); res(); };
-    const tm = setTimeout(end, 2500);
-    $("regskip").onclick = end;
-  });
-  clearTimeout(land);
+    A(fl, [{ opacity: 0.95 }, { opacity: 0 }], { duration: 320, easing: "ease-out" });
+    A(tx, [{ opacity: 0, transform: "translate(-50%,calc(50% + 6px))" }, { opacity: 1, transform: "translate(-50%,50%)" }], { duration: 300, delay: 60 });
+    await wait(850);
+  })();
+  await Promise.race([run, skip]);
+  stopped = true; timers.forEach(clearTimeout);
   await Promise.all([sec, fly].map(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.catch(() => {})));
   sec.getAnimations().forEach(a => a.cancel()); fly.getAnimations().forEach(a => a.cancel());
   anims.forEach(a => a.cancel());
-  sec.classList.remove("reg"); fly.classList.remove("on"); ph.style.visibility = "";
+  sec.classList.remove("reg"); fly.classList.remove("on"); ph.style.visibility = ""; ph.style.opacity = "";
   URL.revokeObjectURL(pu);
   renderZukan();
 }
