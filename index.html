@@ -79,8 +79,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 #regphoto{position:absolute;left:0;top:0;border-radius:10px;background:center/cover no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #regtext{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);white-space:nowrap;text-align:center;font:800 17px/1.5 var(--mincho);letter-spacing:.08em;color:#fff;background:rgba(10,9,8,.82);padding:10px 20px;border-radius:12px;opacity:0}
 #regtext small{display:block;font:700 13px var(--mincho);color:var(--teal);letter-spacing:.04em}
-#regskip{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:22px;pointer-events:auto;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:18px;padding:8px 16px;font:700 14px var(--mincho);letter-spacing:.08em}
-@media (orientation:landscape){#regtext{bottom:16px}#regskip{bottom:16px}}
+#regskip{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:16px;pointer-events:auto;background:none;border:0;padding:10px;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+#regskip img{width:26px;height:26px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+#regskip:active{transform:scale(.88)}
+@media (orientation:landscape){#regtext{bottom:16px}#regskip{bottom:10px}}
 #busy.on{display:flex}
 .spinner{width:40px;height:40px;border:5px solid rgba(0,0,0,.15);border-radius:50%;border-top-color:#f8b500;animation:spin 1.5s ease-in-out infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -205,7 +207,7 @@ input{font:inherit;font-size:16px;min-height:44px;flex:1;padding:0 12px;border-r
   <div class="grid" id="agrid"></div>
 </div></section>
 
-<div id="regfly"><div id="regphoto"></div><p id="regtext"></p><button id="regskip">スキップ</button></div>
+<div id="regfly"><div id="regphoto"></div><p id="regtext"></p><button id="regskip" aria-label="スキップ"><img src="icons/skip.svg" alt=""></button></div>
 <section id="v-zukan"><div class="page">
   <img class="title" src="img/title_zukan.png" alt="図鑑">
   <div class="head">
@@ -272,7 +274,7 @@ const v = $("v");
 const log = m => console.log("[百人一首カメラ]", m);
 const pad3 = n => String(n).padStart(3, "0");
 const fmtDate = t => { const d = new Date(t); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const VERSION = "2026-12-21 登録アニメーションを図鑑の画面に・選んだ理由を大きく";
+const VERSION = "2026-12-22 スキップをアイコンに";
 log("ページの版：" + VERSION);
 
 // 和歌の情報（作者の前に空白、見出しは太字で改行）
